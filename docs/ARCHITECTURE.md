@@ -13,7 +13,7 @@ A aplicação será acessível pela internet em computadores e dispositivos móv
 ```mermaid
 flowchart LR
     U[Usuário / Navegador] --> W[Frontend Next.js]
-    W -->|HTTPS / API REST| A[Backend NestJS]
+    W -->|HTTPS / API REST| A[Backend Express]
     A --> D[(PostgreSQL)]
     A --> E[Serviço externo de e-mail]
     A --> F[Serviços de consulta NFC-e por UF]
@@ -23,7 +23,7 @@ O frontend e o backend serão aplicações separadas. O backend será um monóli
 
 ## 2. Decisões arquiteturais
 
-- Backend: Node.js, TypeScript e NestJS.
+- Backend: Node.js, TypeScript e Express. O Express substituiu o NestJS, previsto inicialmente, para manter o fluxo da requisição explícito e favorecer o aprendizado; em troca, a organização e as configurações ficam sob responsabilidade do projeto.
 - Frontend: Next.js, React e TypeScript.
 - Banco de dados: PostgreSQL.
 - ORM: Prisma.
@@ -60,16 +60,18 @@ gestao-de-compras-api/
 └── README.md
 ```
 
-Dentro dos módulos, começar com as estruturas do NestJS — `Module`, `Controller`, `Service` e DTOs. Criar `Repository`, `Entity`, interfaces ou abstrações adicionais somente quando houver benefício concreto de organização, teste ou isolamento. Não aplicar camadas por formalidade.
+Dentro dos módulos, começar com uma estrutura simples — rotas, `Controller`, `Service` e schemas Zod. Criar `Repository`, `Entity`, interfaces ou abstrações adicionais somente quando houver benefício concreto de organização, teste ou isolamento. Não aplicar camadas por formalidade.
 
 ### 3.1 Responsabilidades
 
-- **Controller:** recebe requisições HTTP, valida a entrada por meio dos DTOs e delega o trabalho.
+- **Rotas:** associam endereços e métodos HTTP aos middlewares e controllers.
+- **Middleware:** trata etapas comuns da requisição, como autenticação, permissão, validação e erros.
+- **Controller:** recebe a requisição já validada, delega o trabalho ao service e monta a resposta HTTP.
 - **Service:** coordena casos de uso e regras de negócio.
-- **DTO:** define e valida os dados de entrada e saída quando aplicável.
+- **Schema Zod:** define e valida os dados de entrada; os tipos TypeScript são derivados dele.
 - **Prisma:** acesso ao PostgreSQL e transações.
 - **Repository:** opcional; introduzir quando reduzir acoplamento ou concentrar consultas complexas.
-- **Shared:** recursos realmente compartilhados, como guards, decorators, filtros e configuração do banco.
+- **Shared:** recursos realmente compartilhados, como middlewares, tratamento de erros e configuração.
 
 ## 4. Organização do frontend
 
@@ -94,7 +96,7 @@ A estrutura será refinada durante a implementação, evitando criar diretórios
 
 | Área | Tecnologia |
 |---|---|
-| Backend | Node.js, TypeScript, NestJS |
+| Backend | Node.js, TypeScript, Express |
 | Frontend | Next.js, React, TypeScript |
 | Banco / ORM | PostgreSQL, Prisma |
 | UI | Tailwind CSS, shadcn/ui |
@@ -103,9 +105,10 @@ A estrutura será refinada durante a implementação, evitando criar diretórios
 | PDF | PDFKit (backend) |
 | Excel | ExcelJS (backend) |
 | Testes backend | Jest, Supertest |
-| API docs | Swagger/OpenAPI |
-| Configuração | @nestjs/config |
-| Validação | class-validator, class-transformer, ValidationPipe |
+| API docs | Swagger/OpenAPI, swagger-ui-express |
+| Configuração | Variáveis de ambiente validadas com Zod |
+| Validação | Zod |
+| Logs técnicos | Pino |
 | CI | GitHub Actions |
 
 Para qualidade de código nos dois repositórios: ESLint, Prettier, `eslint-config-prettier`, Husky, `lint-staged` e `git-commit-msg-linter`.
@@ -157,9 +160,9 @@ O detalhamento de atributos, relacionamentos e pendências está em `DATABASE_SC
 
 ## 9. Validação, erros, logs e auditoria
 
-- Utilizar `class-validator`, `class-transformer` e `ValidationPipe` para validar entradas.
-- Retornar códigos e formatos HTTP coerentes; filtros de exceção serão criados quando agregarem consistência.
-- Utilizar o Logger nativo do NestJS inicialmente.
+- Utilizar schemas Zod, aplicados por middleware, para validar entradas.
+- Retornar códigos e formatos HTTP coerentes por meio de um middleware central de erros.
+- Utilizar Pino para os logs técnicos.
 - Não registrar senhas, tokens, segredos ou dados sensíveis desnecessários nos logs técnicos.
 - Logs técnicos não substituem a auditoria de negócio.
 - Auditoria registra operações relevantes, autor quando conhecido, entidade, ação, data/hora e valores anteriores/novos quando aplicável.

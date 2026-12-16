@@ -223,16 +223,13 @@ Prever exportação de relatórios em PDF e Excel, respeitando filtros, permiss�
 
 - Node.js
 - TypeScript
-- NestJS
+- Express
 - PostgreSQL
 - Prisma ORM
 - REST API
-- Swagger/OpenAPI
-- `@nestjs/config`
-- `class-validator`
-- `class-transformer`
-- `ValidationPipe`
-- Logger nativo do NestJS, com cuidado para não registrar segredos
+- Swagger/OpenAPI, servido com `swagger-ui-express`
+- Zod para validar entradas da API e variáveis de ambiente
+- Pino para logs técnicos, com cuidado para não registrar segredos
 - Jest e Supertest para testes
 
 ### Frontend
@@ -288,10 +285,10 @@ Módulos de domínio previstos:
 
 Estrutura inicial simples por módulo:
 
-- Module;
+- rotas (Router do Express);
 - Controller;
 - Service;
-- DTOs;
+- schemas Zod, com os tipos de entrada derivados deles;
 - entidades/modelos quando fizerem sentido.
 
 Não criar camadas abstratas apenas por padrão. Repository Pattern deve ser adotado somente se resolver um problema concreto. Evitar abstrações prematuras, arquitetura excessivamente sofisticada e duplicação de responsabilidades.
@@ -312,7 +309,7 @@ Ainda precisam ser detalhados: renovação de sessão, proteção CSRF, configur
 
 ### Configuração
 
-Usar `@nestjs/config` e validar configurações no início da aplicação.
+Validar as variáveis de ambiente com Zod no início da aplicação.
 
 - `.env` local, nunca versionado;
 - `.env.example` com nomes e valores demonstrativos não secretos;
@@ -365,7 +362,7 @@ A pessoa desenvolvedora prefere uma configuração de qualidade semelhante à us
 - Supertest;
 - GitHub Actions.
 
-O scaffold NestJS inicialmente trouxe Oxlint, mas a decisão foi substituí-lo por ESLint. Não manter duas ferramentas de lint fazendo a mesma função sem motivo.
+A ferramenta de lint adotada é o ESLint. Não manter duas ferramentas de lint fazendo a mesma função sem motivo.
 
 ### Regras de trabalho
 
@@ -453,8 +450,8 @@ Seguir a sequência abaixo, ajustando-a ao estado real do repositório. Cada eta
 ### Fase 1 — Preparação e fundamentos
 
 1. Inspecionar ambiente, Git e repositório.
-2. Confirmar Node.js, npm, TypeScript e versão do NestJS.
-3. Entender a estrutura criada pelo Nest CLI.
+2. Confirmar Node.js, npm e versões do TypeScript e do Express.
+3. Criar a estrutura mínima do projeto com Express e TypeScript e entender cada arquivo.
 4. Configurar ESLint, Prettier e `eslint-config-prettier`.
 5. Configurar Husky, lint-staged e validador de Conventional Commits.
 6. Configurar scripts de lint, formatação, testes e build.
@@ -467,7 +464,7 @@ Seguir a sequência abaixo, ajustando-a ao estado real do repositório. Cada eta
 
 ### Fase 2 — Fundação do backend
 
-1. Entender o ciclo de inicialização do NestJS.
+1. Entender o ciclo de inicialização do Express e o caminho da requisição: rota, middlewares, controller e service.
 2. Configurar variáveis de ambiente e validação.
 3. Configurar PostgreSQL local.
 4. Instalar e configurar Prisma de acordo com a versão compatível com o projeto.
@@ -477,7 +474,7 @@ Seguir a sequência abaixo, ajustando-a ao estado real do repositório. Cada eta
 8. Criar health check somente com escopo claro.
 9. Testar build, banco e endpoints.
 
-**Objetivo:** compreender módulos, injeção de dependência, controllers, providers, DTOs, migrations e configuração.
+**Objetivo:** compreender módulos por domínio, rotas, middlewares, controllers, services, schemas de validação, migrations e configuração.
 
 ### Fase 3 — Usuários, autenticação e autorização
 
@@ -628,13 +625,13 @@ Não assuma que o histórico anterior corresponde ao ambiente atual. Se este arq
 
 ### Retrato de 16/12/2026
 
-- O projeto foi reiniciado do zero em outro ambiente: ainda não há scaffold NestJS, `package.json` nem commits.
-- Existem apenas este `CLAUDE.md` e os cinco documentos de `docs/`.
+- O projeto foi reiniciado do zero em outro ambiente: existem apenas este `CLAUDE.md` e os cinco documentos de `docs/`, sem aplicação nem `package.json`.
+- O NestJS foi substituído por Express + TypeScript antes do início da implementação.
 - Node.js 26.15.0 LTS e npm 11.21.3 estão instalados; PostgreSQL e Docker não foram encontrados.
 
 ### Histórico do ambiente anterior
 
-Os itens abaixo descrevem um ambiente que **não corresponde ao atual**. Servem apenas como referência de decisões e problemas já encontrados.
+Os itens abaixo descrevem um ambiente que **não corresponde ao atual**. Servem apenas como referência de decisões e problemas já encontrados. Os itens sobre NestJS e seus pacotes não se aplicam mais.
 
 - O backend foi iniciado em `C:\gestao_compras_api`.
 - Foi criado um scaffold NestJS com npm.

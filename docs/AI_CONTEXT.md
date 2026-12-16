@@ -54,11 +54,12 @@ Usar soluções simples e proporcionais ao MVP. Não introduzir padrões, biblio
 ## 4. Stack aprovada
 
 ### Backend
-- Node.js, TypeScript e NestJS.
+- Node.js, TypeScript e Express.
 - PostgreSQL e Prisma.
 - JWT em cookie HttpOnly com sessão persistida no banco.
-- `@nestjs/config`, `class-validator`, `class-transformer`, `ValidationPipe`.
-- Swagger/OpenAPI.
+- Zod para validar entradas e variáveis de ambiente.
+- Pino para logs técnicos.
+- Swagger/OpenAPI com `swagger-ui-express`.
 - Jest e Supertest.
 - PDFKit e ExcelJS.
 
@@ -83,7 +84,7 @@ Não adicionar Redis, microsserviços, monorepo ou Playwright ao MVP.
 ## 5. Padrões de implementação
 
 - TypeScript com tipagem explícita; evitar `any`.
-- DTOs para validar entradas da API.
+- Schemas Zod para validar entradas da API.
 - Controllers enxutos; regras de negócio nos services/casos de uso.
 - Repository somente quando trouxer benefício real.
 - Utilizar transações para preservar consistência entre operações relacionadas.

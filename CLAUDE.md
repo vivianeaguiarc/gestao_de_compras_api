@@ -625,7 +625,12 @@ Não assuma que o histórico anterior corresponde ao ambiente atual. Se este arq
 
 ### Retrato de 16/12/2026
 
-- O projeto foi reiniciado do zero em outro ambiente: existem apenas este `CLAUDE.md` e os cinco documentos de `docs/`, sem aplicação nem `package.json`.
+- O projeto foi reiniciado do zero em outro ambiente.
+- A estrutura mínima com Express e TypeScript existe, com a rota `GET /health` e testes.
+- ESLint, Prettier, Husky, lint-staged, `git-commit-msg-linter`, Jest, Supertest e CI estão configurados.
+- Banco de dados, autenticação e funcionalidades de negócio ainda não foram iniciados.
+- O TypeScript está na versão 6.0, porque `ts-jest` e `typescript-eslint` ainda não aceitavam a 7.
+- A `main` não tem regra de proteção no GitHub, por decisão da pessoa desenvolvedora; conferir o CI antes do merge.
 - O NestJS foi substituído por Express + TypeScript antes do início da implementação.
 - Node.js 26.15.0 LTS e npm 11.21.3 estão instalados; PostgreSQL e Docker não foram encontrados.
 
@@ -709,7 +714,7 @@ Não é necessário repetir todos os dez itens mecanicamente em mudanças trivia
 
 - Usar Conventional Commits.
 - Fazer o commit inicial diretamente na `main`.
-- Depois do commit inicial, proteger a `main` e desenvolver em branches curtas, integradas por Pull Request, conforme o `DEVELOPMENT_PLAN.md`.
+- Depois do commit inicial, desenvolver em branches curtas, integradas por Pull Request, conforme o `DEVELOPMENT_PLAN.md`.
 - Não fazer commits automaticamente sem pedir autorização.
 - Antes de sugerir commit, revisar `git status`, diff e testes.
 - Não adicionar `.env`, arquivos de build, caches ou segredos ao Git.

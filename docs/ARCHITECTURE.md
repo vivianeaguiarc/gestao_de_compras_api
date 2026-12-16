@@ -1,0 +1,227 @@
+# Architecture — Gestão de Compras
+
+> Documento de arquitetura do MVP. Complementa `SRS.md`, que é a fonte de verdade dos requisitos e regras de negócio.
+
+## 1. Visão geral
+
+O Gestão de Compras é uma aplicação web responsiva para registrar compras de supermercado e transações PIX, consultar históricos, acompanhar indicadores e exportar relatórios.
+
+A aplicação será acessível pela internet em computadores e dispositivos móveis. O MVP exige conexão com a internet e não oferecerá modo offline nem aplicativos nativos.
+
+### 1.1 Arquitetura em alto nível
+
+```mermaid
+flowchart LR
+    U[Usuário / Navegador] --> W[Frontend Next.js]
+    W -->|HTTPS / API REST| A[Backend NestJS]
+    A --> D[(PostgreSQL)]
+    A --> E[Serviço externo de e-mail]
+    A --> F[Serviços de consulta NFC-e por UF]
+```
+
+O frontend e o backend serão aplicações separadas. O backend será um monólito modular, com um único banco PostgreSQL no MVP.
+
+## 2. Decisões arquiteturais
+
+- Backend: Node.js, TypeScript e NestJS.
+- Frontend: Next.js, React e TypeScript.
+- Banco de dados: PostgreSQL.
+- ORM: Prisma.
+- Comunicação: API REST sobre HTTPS, documentada com Swagger/OpenAPI.
+- Arquitetura: monólito modular no backend; frontend separado.
+- Repositórios Git independentes, sem monorepo:
+  - `gestao-de-compras-api`
+  - `gestao-de-compras-web`
+- Não utilizar microsserviços nem Redis no MVP.
+- Hospedar frontend, backend e banco em serviços gerenciados separados.
+
+## 3. Organização do backend
+
+Os módulos serão organizados por domínio. Estrutura inicial prevista:
+
+```text
+gestao-de-compras-api/
+├── src/
+│   ├── auth/
+│   ├── users/
+│   ├── purchases/
+│   ├── products/
+│   ├── supermarkets/
+│   ├── pix/
+│   ├── fiscal/
+│   ├── reports/
+│   ├── notifications/
+│   ├── database/
+│   └── shared/
+├── prisma/
+├── test/
+├── docs/
+├── .env.example
+└── README.md
+```
+
+Dentro dos módulos, começar com as estruturas do NestJS — `Module`, `Controller`, `Service` e DTOs. Criar `Repository`, `Entity`, interfaces ou abstrações adicionais somente quando houver benefício concreto de organização, teste ou isolamento. Não aplicar camadas por formalidade.
+
+### 3.1 Responsabilidades
+
+- **Controller:** recebe requisições HTTP, valida a entrada por meio dos DTOs e delega o trabalho.
+- **Service:** coordena casos de uso e regras de negócio.
+- **DTO:** define e valida os dados de entrada e saída quando aplicável.
+- **Prisma:** acesso ao PostgreSQL e transações.
+- **Repository:** opcional; introduzir quando reduzir acoplamento ou concentrar consultas complexas.
+- **Shared:** recursos realmente compartilhados, como guards, decorators, filtros e configuração do banco.
+
+## 4. Organização do frontend
+
+```text
+gestao-de-compras-web/
+├── src/
+│   ├── app/
+│   ├── components/
+│   ├── features/
+│   ├── services/
+│   ├── hooks/
+│   ├── lib/
+│   └── types/
+├── public/
+├── .env.example
+└── README.md
+```
+
+A estrutura será refinada durante a implementação, evitando criar diretórios sem necessidade. As chamadas HTTP utilizarão `fetch` nativo, centralizado em `src/services/`; Axios não será utilizado no MVP.
+
+## 5. Stack e bibliotecas aprovadas
+
+| Área | Tecnologia |
+|---|---|
+| Backend | Node.js, TypeScript, NestJS |
+| Frontend | Next.js, React, TypeScript |
+| Banco / ORM | PostgreSQL, Prisma |
+| UI | Tailwind CSS, shadcn/ui |
+| Gráficos | Recharts |
+| QR Code no navegador | html5-qrcode |
+| PDF | PDFKit (backend) |
+| Excel | ExcelJS (backend) |
+| Testes backend | Jest, Supertest |
+| API docs | Swagger/OpenAPI |
+| Configuração | @nestjs/config |
+| Validação | class-validator, class-transformer, ValidationPipe |
+| CI | GitHub Actions |
+
+Para qualidade de código nos dois repositórios: ESLint, Prettier, `eslint-config-prettier`, Husky, `lint-staged` e `git-commit-msg-linter`.
+
+## 6. Autenticação e autorização
+
+- Autenticação por JWT armazenado em cookie `HttpOnly`.
+- Cookie `Secure` em produção e política `SameSite` adequada à implantação.
+- Não armazenar JWT em `localStorage`.
+- Sessões persistidas no PostgreSQL, com hash do token/sessão armazenado no banco.
+- Expiração após sete minutos de inatividade.
+- Requisições protegidas validam a sessão no backend; logout revoga a sessão.
+- O backend é a autoridade para autenticação, autorização e regras de acesso.
+- CORS e proteção CSRF serão configurados conforme os domínios e o modelo de cookies da implantação.
+- Um Admin principal e até quatro usuários comuns ativos. O painel não permitirá criar outros Admins.
+- Usuário comum atua somente sobre seus próprios registros; Admin pode atuar sobre todos.
+
+Os detalhes de renovação da sessão, CSRF, CORS e proteção contra abuso de login serão especificados durante a implementação de autenticação, sem enfraquecer as regras acima.
+
+## 7. Persistência e convenções de dados
+
+- UUID como identificador das entidades principais.
+- Valores monetários: PostgreSQL `DECIMAL(12,2)` e Prisma `Decimal`; nunca `FLOAT` ou `DOUBLE` para dinheiro.
+- Quantidades: `DECIMAL(12,3)` e Prisma `Decimal`.
+- Datas de negócio de compras e PIX: `DATE`.
+- Timestamps técnicos: `TIMESTAMPTZ`, armazenados em UTC e apresentados no fuso `America/Sao_Paulo`.
+- Dados fiscais originais estruturados: JSON no PostgreSQL, além dos campos normalizados necessários.
+- Chave de acesso fiscal única quando informada.
+- CNPJ único quando informado.
+- Preservar histórico: cancelamento/desativação lógica, sem exclusões físicas destrutivas no fluxo normal.
+- Usar chaves estrangeiras, restrições `UNIQUE` e índices justificados pelos padrões de consulta.
+- Operações que alterem dados e sua auditoria devem usar transação quando aplicável.
+
+## 8. Domínios e entidades principais
+
+- **User:** usuários, perfil, estado ativo e credenciais.
+- **Session:** sessões autenticadas e expiração por inatividade.
+- **PasswordResetToken:** recuperação de senha com token armazenado como hash, validade limitada e uso único.
+- **Supermarket:** supermercados cadastrados.
+- **Product:** catálogo padronizado de produtos.
+- **Purchase:** nota/compra, supermercado, autor, data, totais, chave fiscal e dados fiscais originais.
+- **PurchaseItem:** itens da compra, descrição fiscal original e associação opcional a produto padronizado.
+- **PurchasePayment:** formas e valores de pagamento associados à compra.
+- **PixTransaction:** PIX independente das compras.
+- **AuditLog:** histórico permanente de operações relevantes.
+- **Notification / NotificationRecipient:** notificações e estado de leitura por usuário.
+
+O detalhamento de atributos, relacionamentos e pendências está em `DATABASE_SCHEMA.md`.
+
+## 9. Validação, erros, logs e auditoria
+
+- Utilizar `class-validator`, `class-transformer` e `ValidationPipe` para validar entradas.
+- Retornar códigos e formatos HTTP coerentes; filtros de exceção serão criados quando agregarem consistência.
+- Utilizar o Logger nativo do NestJS inicialmente.
+- Não registrar senhas, tokens, segredos ou dados sensíveis desnecessários nos logs técnicos.
+- Logs técnicos não substituem a auditoria de negócio.
+- Auditoria registra operações relevantes, autor quando conhecido, entidade, ação, data/hora e valores anteriores/novos quando aplicável.
+
+## 10. Integração fiscal NFC-e
+
+- No MVP, a importação por QR Code será limitada à NFC-e, modelo 65.
+- A leitura do QR Code ocorrerá no navegador; consulta, interpretação e validação ocorrerão no backend.
+- O módulo `fiscal` isola a consulta e a interpretação fiscal das regras de compras.
+- A integração poderá utilizar adaptadores por UF e versão de QR Code, conforme a viabilidade técnica comprovada.
+- Os dados identificados serão apresentados ao usuário para conferência; a compra só será salva após confirmação.
+- Falha na consulta fiscal não impede lançamento manual.
+- Não armazenar imagem ou PDF original da nota no MVP.
+- Realizar uma prova técnica antes de implementar a integração completa. A abrangência nacional é objetivo, mas depende de validação por UF, versão e disponibilidade dos serviços.
+
+## 11. Integrações e exportações
+
+- E-mail: integração com serviço externo isolada no backend. Provedor será escolhido posteriormente.
+- PDF e Excel: geração no backend com PDFKit e ExcelJS; frontend solicita e disponibiliza os arquivos.
+- Serviços fiscais externos: isolados no módulo `fiscal`.
+
+## 12. Segurança, operação e desempenho
+
+- HTTPS em produção.
+- Hash seguro de senhas.
+- Segredos fora do código, por variáveis de ambiente; `.env` no `.gitignore` e `.env.example` sem segredos.
+- Validar configuração necessária durante a inicialização.
+- Backups diários, cópia separada do banco, retenção mínima de 30 dias e restauração testada.
+- Consultas e telas comuns: objetivo de até dois segundos em condições normais; lançamento manual: até dois segundos. Consulta fiscal depende de serviço externo.
+- Navegadores-alvo: versões atuais de Chrome, Edge, Firefox e Safari.
+- Interface responsiva; câmera para QR Code via navegador.
+
+## 13. Testes e integração contínua
+
+- Backend: testes unitários, testes de integração e testes E2E de API com Jest e Supertest.
+- Frontend: testes relevantes de componentes e comportamentos, além de lint e verificação de tipos. A ferramenta específica de testes de componentes será definida antes dessa implementação.
+- Playwright fica fora do MVP.
+- Não perseguir 100% de cobertura artificial; priorizar regras de negócio e fluxos críticos.
+- GitHub Actions nos dois repositórios: instalação, lint, typecheck e testes em Pull Requests.
+- Deploy inicialmente controlado, não automático a cada commit.
+
+## 14. Pendências técnicas a detalhar
+
+1. Prova técnica de consulta NFC-e por UF e versão do QR Code; validar a abrangência nacional.
+2. Provedor de e-mail e fornecedores de hospedagem.
+3. Configuração final de CORS, CSRF e cookies conforme domínios de produção.
+4. Proteções proporcionais contra abuso de login.
+5. Enums definitivos e transições de status.
+6. Regras de desconto/acréscimo no cabeçalho e nos itens.
+7. Unidades, conversões e critérios de comparação de apresentações.
+8. Índices, paginação e limites de exportação.
+9. Restauração de backup e procedimento operacional.
+10. Retenção, proteção e questões legais relacionadas aos dados armazenados.
+11. Prazo e fluxo detalhado de recuperação de senha.
+12. Tratamento de auditoria em operações sem usuário autenticado.
+
+## 15. Princípios
+
+- Preferir a solução mais simples que atenda aos requisitos.
+- Manter regras de negócio no backend.
+- Preservar histórico e rastreabilidade.
+- Isolar integrações externas.
+- Escrever código explícito, testável e compreensível.
+- Evitar abstrações e infraestrutura desnecessárias para o MVP.
+- Cada decisão técnica deve ser compreendida e justificável pelo desenvolvedor.

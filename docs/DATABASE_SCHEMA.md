@@ -1,0 +1,294 @@
+# Database Schema — Gestão de Compras
+
+> Modelo conceitual aprovado para o MVP. Este documento orienta a futura implementação do `schema.prisma`; não é ainda um schema Prisma pronto para migration.
+
+## 1. Convenções gerais
+
+- Banco: PostgreSQL; ORM: Prisma.
+- UUID como chave primária das entidades principais.
+- Dinheiro: `DECIMAL(12,2)` no PostgreSQL e `Decimal` no Prisma.
+- Quantidades: `DECIMAL(12,3)` no PostgreSQL e `Decimal` no Prisma.
+- Datas de negócio: `DATE`.
+- Datas/horários técnicos: `TIMESTAMPTZ`, armazenados em UTC; exibição em `America/Sao_Paulo`.
+- Dados fiscais originais: JSON no PostgreSQL, além dos campos normalizados.
+- Chaves estrangeiras e restrições `UNIQUE` devem ser aplicadas no banco.
+- Exclusão física destrutiva não faz parte do fluxo normal; usar estados de cancelamento/desativação.
+- Índices serão definidos conforme consultas e relatórios reais, evitando indexação indiscriminada.
+
+## 2. Entidades
+
+### 2.1 User
+
+Representa o Admin e os usuários comuns.
+
+Campos conceituais:
+- `id`: UUID, PK.
+- `name`: nome do usuário.
+- `email`: e-mail único.
+- `passwordHash`: hash seguro da senha.
+- `role`: papel, inicialmente `ADMIN` ou `USER`.
+- `isActive`: indica se a conta está ativa.
+- `createdAt`, `updatedAt`: timestamps técnicos.
+
+Relações: sessões, tokens de recuperação, compras criadas, transações PIX criadas e registros de auditoria.
+
+Regras:
+- Um Admin principal; não permitir criação de Admin pelo painel.
+- Até quatro usuários comuns ativos.
+- O limite de usuários ativos deve ser protegido contra concorrência no backend e no banco/estratégia transacional adequada, não apenas por validação de tela.
+- E-mail único.
+
+### 2.2 Purchase
+
+Representa uma compra/nota fiscal.
+
+Campos conceituais:
+- `id`: UUID, PK.
+- `supermarketId`: FK obrigatória para `Supermarket`.
+- `createdById`: FK para `User`.
+- `purchaseDate`: DATE.
+- `totalAmount`: DECIMAL(12,2).
+- `discountAmount`: DECIMAL(12,2), conforme regra final de descontos.
+- `additionAmount`: DECIMAL(12,2), conforme regra final de acréscimos.
+- `accessKey`: chave fiscal de 44 dígitos, nullable e única quando informada.
+- `status`: estado lógico da compra.
+- `notes`: observações opcionais.
+- `fiscalSourceData`: JSON com os dados fiscais originais, quando houver.
+- `createdAt`, `updatedAt`: timestamps técnicos.
+
+Relações: um supermercado, um usuário criador, vários `PurchaseItem`, vários `PurchasePayment`.
+
+Regras:
+- Compra sempre vinculada a um supermercado.
+- Chave de acesso única quando presente.
+- Cancelamento lógico; reativação permitida conforme autorização.
+- Registros cancelados não entram nos totais.
+- Sem chave fiscal, verificar possível duplicidade por heurística e confirmação humana.
+
+### 2.3 PurchaseItem
+
+Representa um item de uma compra.
+
+Campos conceituais:
+- `id`: UUID, PK.
+- `purchaseId`: FK obrigatória para `Purchase`.
+- `productId`: FK nullable para `Product`.
+- `originalDescription`: descrição original do item na nota.
+- `quantity`: DECIMAL(12,3).
+- `unitOfMeasure`: unidade informada/normalizada conforme decisão de modelagem.
+- `unitPrice`: DECIMAL(12,2).
+- `totalPrice`: DECIMAL(12,2).
+- `createdAt`, `updatedAt`.
+
+Regras:
+- Item pode permanecer sem produto padronizado (`productId = null`).
+- Preservar descrição original.
+- Itens pendentes não entram em ranking nem comparação de produtos padronizados.
+- Quantidade e valores precisam respeitar precisão decimal.
+
+### 2.4 Product
+
+Representa um produto padronizado no catálogo.
+
+Campos conceituais:
+- `id`: UUID, PK.
+- `name`: nome padronizado.
+- `brand`: marca, nullable.
+- `presentation`: apresentação/embalagem.
+- `unitOfMeasure`: unidade de medida.
+- `isActive`: estado de cadastro.
+- `createdAt`, `updatedAt`.
+
+Regras:
+- Associação de itens fiscais a produtos será manual no MVP.
+- Desativar não apaga referências históricas.
+- Comparação de preços somente entre produtos com apresentação compatível e preço unitário comparável.
+
+### 2.5 Supermarket
+
+Representa um supermercado cadastrado.
+
+Campos conceituais:
+- `id`: UUID, PK.
+- `name`: nome.
+- `cnpj`: CNPJ nullable e único quando informado.
+- `isActive`: estado de cadastro.
+- `createdAt`, `updatedAt`.
+
+Regras:
+- Não haverá tabela de endereços no MVP.
+- Desativar não apaga compras históricas.
+- Toda compra deve referenciar um supermercado.
+
+### 2.6 PurchasePayment
+
+Representa uma forma de pagamento vinculada a uma compra.
+
+Campos conceituais:
+- `id`: UUID, PK.
+- `purchaseId`: FK obrigatória para `Purchase`.
+- `method`: forma de pagamento (enum a definir).
+- `amount`: DECIMAL(12,2).
+- `createdAt`, `updatedAt`.
+
+Regras:
+- Uma compra pode ter uma ou várias formas de pagamento.
+- A soma dos pagamentos deve ser comparada com o total final da compra.
+- Divergência gera aviso conforme regra de negócio; não deve criar gasto duplicado.
+- `PurchasePayment` não é uma transação PIX independente.
+
+### 2.7 PixTransaction
+
+Representa um PIX independente de uma compra.
+
+Campos conceituais:
+- `id`: UUID, PK.
+- `paymentDate`: DATE.
+- `amount`: DECIMAL(12,2).
+- `recipient`: destinatário.
+- `description`: descrição.
+- `notes`: observações opcionais.
+- `status`: estado lógico.
+- `createdById`: FK para `User`.
+- `createdAt`, `updatedAt`.
+
+Regras:
+- PIX não é automaticamente associado a uma compra.
+- Relatórios apresentam PIX separado dos gastos de compras.
+- Cancelamento/reversão lógica; registros cancelados não entram nos totais e podem ser reativados conforme permissão.
+
+### 2.8 AuditLog
+
+Registra operações relevantes para rastreabilidade.
+
+Campos conceituais:
+- `id`: UUID, PK.
+- `userId`: FK nullable para `User`, pois algumas operações podem ocorrer sem usuário autenticado.
+- `action`: ação executada.
+- `entityType`: tipo de entidade afetada.
+- `entityId`: identificador da entidade afetada.
+- `oldValues`: JSON nullable com valores anteriores.
+- `newValues`: JSON nullable com valores novos.
+- `createdAt`: timestamp técnico.
+
+Regras:
+- Registro permanente; sem edição ou exclusão pelo fluxo normal.
+- Registrar operações relevantes, incluindo cancelamentos e reativações.
+- Quando aplicável, gravar auditoria na mesma transação da operação de negócio.
+- Definir quais campos devem ser omitidos ou mascarados para evitar registrar segredos e dados sensíveis desnecessários.
+
+### 2.9 Notification
+
+Representa uma notificação interna.
+
+Campos conceituais:
+- `id`: UUID, PK.
+- `type`: tipo da notificação.
+- `title`: título.
+- `message`: mensagem.
+- `entityType`: entidade relacionada, nullable.
+- `entityId`: identificador relacionado, nullable.
+- `createdAt`.
+
+### 2.10 NotificationRecipient
+
+Representa a entrega/visualização de uma notificação por usuário.
+
+Campos conceituais:
+- `id`: UUID, PK.
+- `notificationId`: FK para `Notification`.
+- `userId`: FK para `User`.
+- `isRead`: indica leitura.
+- `readAt`: timestamp nullable.
+- `createdAt`.
+
+Restrição: `UNIQUE(notificationId, userId)`.
+
+### 2.11 Session
+
+Representa uma sessão autenticada persistida no servidor.
+
+Campos conceituais:
+- `id`: UUID, PK.
+- `userId`: FK para `User`.
+- `tokenHash`: hash do identificador/token de sessão.
+- `lastActivityAt`: última atividade válida.
+- `expiresAt`: expiração efetiva.
+- `revokedAt`: timestamp nullable para revogação.
+- `createdAt`.
+
+Regras:
+- Inatividade máxima de sete minutos.
+- Sessão revogada ou expirada não pode autorizar requisições.
+- Validar sessão no banco em cada requisição protegida.
+- O token bruto não deve ser persistido no banco nem registrado em logs.
+
+### 2.12 PasswordResetToken
+
+Representa um token de recuperação de senha.
+
+Campos conceituais:
+- `id`: UUID, PK.
+- `userId`: FK para `User`.
+- `tokenHash`: hash do token.
+- `expiresAt`: validade.
+- `usedAt`: timestamp nullable após utilização.
+- `createdAt`.
+
+Regras:
+- Token armazenado como hash.
+- Uso único e validade limitada.
+- Usuário desativado não pode recuperar a senha.
+- Prazo exato e política de invalidação serão definidos antes da implementação.
+
+## 3. Relações conceituais
+
+```mermaid
+erDiagram
+    USER ||--o{ PURCHASE : creates
+    USER ||--o{ PIX_TRANSACTION : creates
+    USER ||--o{ SESSION : owns
+    USER ||--o{ PASSWORD_RESET_TOKEN : receives
+    USER ||--o{ AUDIT_LOG : performs
+    USER ||--o{ NOTIFICATION_RECIPIENT : receives
+    SUPERMARKET ||--o{ PURCHASE : receives
+    PURCHASE ||--|{ PURCHASE_ITEM : contains
+    PURCHASE ||--o{ PURCHASE_PAYMENT : paid_by
+    PRODUCT o|--o{ PURCHASE_ITEM : classifies
+    NOTIFICATION ||--o{ NOTIFICATION_RECIPIENT : delivered_to
+```
+
+## 4. Integridade e transações
+
+- Usar FKs para impedir referências órfãs.
+- Aplicar `UNIQUE` para e-mail, CNPJ quando informado, chave fiscal quando informada e par de destinatário/notificação.
+- Definir índices com base em filtros frequentes: datas, status, supermercado, autor, produto e relações de consulta.
+- A proteção do limite de quatro usuários comuns ativos deve resistir a requisições concorrentes.
+- Operações compostas, como compra + itens + pagamentos + auditoria, devem preservar atomicidade com transações.
+- Validar consistência dos totais e pagamentos no backend; não confiar no frontend.
+
+## 5. Consultas e dados derivados
+
+- Histórico de preços será derivado de `PurchaseItem` associado a `Product`; não haverá tabela de histórico de preços no MVP.
+- Frequência de produto = quantidade de compras/notas distintas que contêm o produto.
+- Itens sem `productId` não participam de rankings e comparações padronizadas.
+- Comparação de preços exige mesma apresentação e preço unitário comparável.
+- Compras e PIX devem permanecer separados nos agregados e relatórios.
+
+## 6. Pontos ainda não definidos
+
+Os itens abaixo são decisões técnicas pendentes, não lacunas a serem preenchidas por suposição:
+
+1. Enums definitivos de status e formas de pagamento e suas transições permitidas.
+2. Fórmula e distribuição de descontos/acréscimos entre cabeçalho e itens.
+3. Conversões de unidades e normalização de apresentações para comparação.
+4. Campos exatos de auditoria e operações que podem não ter usuário autenticado.
+5. Política de renovação de sessão e sincronização da expiração JWT/cookie/banco.
+6. Índices finais após análise das consultas e relatórios.
+7. Prazo de validade e invalidação de tokens de recuperação.
+8. Política de retenção, proteção e acesso aos dados fiscais em JSON.
+9. Estratégia técnica transacional para impor o limite de quatro usuários comuns ativos.
+
+## 7. Observação de implementação
+
+Este é um modelo conceitual aprovado. Antes de criar migrations, revisar o `schema.prisma` completo, cardinalidades, nulabilidade, enums, restrições, índices, estratégia de concorrência e comportamento de transações. Não considerar o modelo pronto para produção apenas por estar documentado aqui.

@@ -11,7 +11,7 @@ Em desenvolvimento. A base técnica está pronta, e as funcionalidades de negóc
 **Disponível hoje**
 
 - Servidor Express com a rota `GET /health`
-- Conexão com o PostgreSQL por meio do Prisma, ainda sem tabelas
+- Banco PostgreSQL acessado pelo Prisma, com a tabela de usuários
 - Testes automatizados da API
 - Verificações de qualidade a cada commit e no CI
 
@@ -50,6 +50,7 @@ No `.env`, troque `troque-esta-senha` nos dois lugares pela mesma senha, usando 
 
 ```bash
 docker compose up -d --wait
+npm run db:migrate
 npm run db:generate
 npm run dev
 ```
@@ -80,6 +81,8 @@ O PostgreSQL roda em um contêiner. A API e os testes exigem que ele esteja liga
 docker compose up -d --wait
 ```
 
+Os testes criam e usam um banco separado, com o final `_test`, e não alteram os dados de desenvolvimento.
+
 Para parar o banco sem perder os dados:
 
 ```bash
@@ -98,6 +101,7 @@ O nome do banco, o usuário e a senha são aplicados somente na primeira inicial
 | `npm run format`       | Corrige a formatação                               |
 | `npm run format:check` | Verifica a formatação sem alterar arquivos         |
 | `npm run typecheck`    | Verifica os tipos                                  |
+| `npm run db:migrate`   | Aplica as migrations no banco local e cria novas   |
 | `npm run db:generate`  | Gera o código do Prisma; repita ao mudar o esquema |
 | `npm run build`        | Compila o código para `dist/`                      |
 | `npm start`            | Executa a versão compilada; exige o build antes    |
@@ -108,7 +112,7 @@ O nome do banco, o usuário e a senha são aplicados somente na primeira inicial
 ├── .github/workflows/   # CI
 ├── .husky/              # Hooks do Git
 ├── docs/                # Requisitos, arquitetura e planejamento
-├── prisma/              # Esquema do banco de dados
+├── prisma/              # Esquema e migrations do banco de dados
 ├── src/
 │   ├── app.ts           # Aplicação Express e rotas
 │   ├── server.ts        # Inicialização do servidor

@@ -628,7 +628,8 @@ Não assuma que o histórico anterior corresponde ao ambiente atual. Se este arq
 - O projeto foi reiniciado do zero em outro ambiente.
 - A estrutura mínima com Express e TypeScript existe, com a rota `GET /health` e testes.
 - ESLint, Prettier, Husky, lint-staged, `git-commit-msg-linter`, Jest, Supertest e CI estão configurados.
-- A API se conecta ao PostgreSQL pelo Prisma 7.10.1, ainda sem tabelas nem migrations. Autenticação e funcionalidades de negócio não foram iniciadas.
+- A API se conecta ao PostgreSQL pelo Prisma 7.10.1. Existe a tabela `users`, com a primeira migration; ainda não há rotas de usuários, autenticação nem outras funcionalidades de negócio.
+- Os testes usam um banco próprio, com o final `_test`, criado automaticamente pelo `npm test`.
 - O TypeScript está na versão 6.0, porque `ts-jest` e `typescript-eslint` ainda não aceitavam a 7.
 - A `main` não tem regra de proteção no GitHub, por decisão da pessoa desenvolvedora; conferir o CI antes do merge.
 - O NestJS foi substituído por Express + TypeScript antes do início da implementação.

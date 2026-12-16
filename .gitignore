@@ -1,0 +1,16 @@
+# Dependências
+node_modules/
+
+# Build
+dist/
+
+# Testes
+coverage/
+
+# Variáveis de ambiente (manter apenas o exemplo)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log

@@ -64,6 +64,25 @@ cp .env.example .env
 
 A API valida as variáveis ao iniciar e encerra com uma mensagem de erro se algum valor for inválido. O `.env` não é versionado.
 
+## Banco de dados local
+
+O PostgreSQL roda em um contêiner e exige o [Docker](https://www.docker.com/products/docker-desktop/). A API ainda não se conecta a ele.
+
+1. Crie o `.env`, como descrito em [Configuração](#configuração), e troque o valor de `POSTGRES_PASSWORD`.
+2. Inicie o banco:
+
+```bash
+docker compose up -d --wait
+```
+
+Para parar o banco sem perder os dados:
+
+```bash
+docker compose down
+```
+
+O nome do banco, o usuário e a senha são aplicados somente na primeira inicialização. Os dados ficam em um volume do Docker; `docker compose down -v` apaga o volume e **todos os dados**.
+
 ## Scripts
 
 | Comando                | Função                                          |
@@ -87,7 +106,8 @@ A API valida as variáveis ao iniciar e encerra com uma mensagem de erro se algu
 │   ├── app.ts           # Aplicação Express e rotas
 │   ├── server.ts        # Inicialização do servidor
 │   └── shared/          # Recursos compartilhados, como a configuração
-└── test/                # Testes da API
+├── test/                # Testes da API
+└── compose.yaml         # PostgreSQL local
 ```
 
 ## Contribuição

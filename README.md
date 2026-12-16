@@ -28,10 +28,10 @@ Em desenvolvimento. A base técnica está pronta, e as funcionalidades de negóc
 | Em uso                  | Planejadas |
 | ----------------------- | ---------- |
 | Node.js e TypeScript    | PostgreSQL |
-| Express                 | Prisma     |
-| Jest e Supertest        | Zod        |
-| ESLint e Prettier       | Pino       |
-| Husky, lint-staged e CI | Swagger    |
+| Express e Zod           | Prisma     |
+| Jest e Supertest        | Pino       |
+| ESLint e Prettier       | Swagger    |
+| Husky, lint-staged e CI |            |
 
 ## Como executar
 
@@ -49,6 +49,20 @@ Acesse <http://localhost:3000/health>. A resposta esperada é:
 ```json
 { "status": "ok" }
 ```
+
+## Configuração
+
+A API funciona sem configuração adicional. Para mudar os valores padrão, copie o `.env.example` para `.env` e edite-o:
+
+```bash
+cp .env.example .env
+```
+
+| Variável | Padrão | Função                                |
+| -------- | ------ | ------------------------------------- |
+| `PORT`   | `3000` | Porta em que a API recebe requisições |
+
+A API valida as variáveis ao iniciar e encerra com uma mensagem de erro se algum valor for inválido. O `.env` não é versionado.
 
 ## Scripts
 
@@ -71,7 +85,8 @@ Acesse <http://localhost:3000/health>. A resposta esperada é:
 ├── docs/                # Requisitos, arquitetura e planejamento
 ├── src/
 │   ├── app.ts           # Aplicação Express e rotas
-│   └── server.ts        # Inicialização do servidor
+│   ├── server.ts        # Inicialização do servidor
+│   └── shared/          # Recursos compartilhados, como a configuração
 └── test/                # Testes da API
 ```
 

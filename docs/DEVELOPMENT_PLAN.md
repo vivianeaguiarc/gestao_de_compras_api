@@ -146,7 +146,7 @@ Os comandos concretos do `lint-staged` devem respeitar as diferenças entre back
 
 Aplicar o mesmo processo nos dois repositórios:
 
-- `main`: branch principal e protegida.
+- `main`: branch principal, atualizada somente por Pull Request com o CI aprovado.
 - `feat/nome-da-funcionalidade`: novas funcionalidades.
 - `fix/nome-da-correcao`: correções.
 - `refactor/nome-da-alteracao`: refatorações.

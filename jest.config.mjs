@@ -1,15 +1,30 @@
 import { existsSync } from 'node:fs';
 import process from 'node:process';
+import { URL } from 'node:url';
 
 // No CI, as variáveis vêm do workflow e não existe .env.
 if (existsSync('.env')) {
   process.loadEnvFile('.env');
 }
 
+if (!process.env.DATABASE_URL) {
+  throw new Error('Defina DATABASE_URL no .env para executar os testes.');
+}
+
+// Os testes apagam dados, por isso usam um banco próprio, com final "_test".
+const testDatabaseUrl = new URL(process.env.DATABASE_URL);
+
+if (!testDatabaseUrl.pathname.endsWith('_test')) {
+  testDatabaseUrl.pathname += '_test';
+}
+
+process.env.DATABASE_URL = testDatabaseUrl.href;
+
 /** @type {import('jest').Config} */
 export default {
   testEnvironment: 'node',
   roots: ['<rootDir>/test'],
+  globalSetup: '<rootDir>/test/global-setup.ts',
   transform: {
     '^.+\\.ts$': 'ts-jest',
   },

@@ -23,8 +23,8 @@ Representa o Admin e os usuários comuns.
 
 Campos conceituais:
 - `id`: UUID, PK.
-- `name`: nome do usuário.
-- `email`: e-mail único.
+- `name`: nome do usuário, com até 120 caracteres.
+- `email`: e-mail único, com até 254 caracteres, sempre em minúsculas.
 - `passwordHash`: hash seguro da senha.
 - `role`: papel, inicialmente `ADMIN` ou `USER`.
 - `isActive`: indica se a conta está ativa.
@@ -33,10 +33,10 @@ Campos conceituais:
 Relações: sessões, tokens de recuperação, compras criadas, transações PIX criadas e registros de auditoria.
 
 Regras:
-- Um Admin principal; não permitir criação de Admin pelo painel.
+- Um Admin principal; não permitir criação de Admin pelo painel. Um índice único parcial impede um segundo `ADMIN` no banco.
 - Até quatro usuários comuns ativos.
 - O limite de usuários ativos deve ser protegido contra concorrência no backend e no banco/estratégia transacional adequada, não apenas por validação de tela.
-- E-mail único.
+- E-mail único; uma restrição `CHECK` recusa letras maiúsculas.
 
 ### 2.2 Purchase
 

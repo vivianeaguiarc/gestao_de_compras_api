@@ -628,12 +628,13 @@ Não assuma que o histórico anterior corresponde ao ambiente atual. Se este arq
 - O projeto foi reiniciado do zero em outro ambiente.
 - A estrutura mínima com Express e TypeScript existe, com a rota `GET /health` e testes.
 - ESLint, Prettier, Husky, lint-staged, `git-commit-msg-linter`, Jest, Supertest e CI estão configurados.
-- Conexão com o banco, autenticação e funcionalidades de negócio ainda não foram iniciadas.
+- A API se conecta ao PostgreSQL pelo Prisma 7.10.1, ainda sem tabelas nem migrations. Autenticação e funcionalidades de negócio não foram iniciadas.
 - O TypeScript está na versão 6.0, porque `ts-jest` e `typescript-eslint` ainda não aceitavam a 7.
 - A `main` não tem regra de proteção no GitHub, por decisão da pessoa desenvolvedora; conferir o CI antes do merge.
 - O NestJS foi substituído por Express + TypeScript antes do início da implementação.
 - Node.js 26.15.0 LTS e npm 11.21.3 estão instalados; o Docker Desktop 4.103.0 usa o WSL 2.
-- O PostgreSQL 18.7 de desenvolvimento roda pelo `compose.yaml`; a API ainda não se conecta a ele.
+- O PostgreSQL 18.7 de desenvolvimento roda pelo `compose.yaml` e precisa estar ligado para iniciar a API e executar os testes.
+- O Prisma 8 ainda era release candidate. O Prisma 7 traz alertas de segurança do pacote `effect`, usado pela linha de comando; reavaliar ao atualizar.
 
 ### Histórico do ambiente anterior
 

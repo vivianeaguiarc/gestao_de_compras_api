@@ -1,0 +1,8 @@
+# Arquivos gerados
+dist/
+coverage/
+package-lock.json
+
+# Documentação escrita manualmente
+CLAUDE.md
+docs/

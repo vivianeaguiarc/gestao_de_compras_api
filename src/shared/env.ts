@@ -9,6 +9,10 @@ const envSchema = z.object({
     .min(1, PORT_MESSAGE)
     .max(65535, PORT_MESSAGE)
     .default(3000),
+  DATABASE_URL: z.url({
+    protocol: /^postgresql$/,
+    error: 'deve ser um endereço iniciado por postgresql://',
+  }),
 });
 
 export type Env = z.infer<typeof envSchema>;

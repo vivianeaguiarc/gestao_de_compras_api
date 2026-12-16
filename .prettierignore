@@ -1,6 +1,7 @@
 # Arquivos gerados
 dist/
 coverage/
+src/generated/
 package-lock.json
 
 # Documentação escrita manualmente

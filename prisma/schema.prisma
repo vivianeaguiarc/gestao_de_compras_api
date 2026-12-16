@@ -1,0 +1,11 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  // Sem extensão nos imports, para o Jest encontrar os arquivos .ts.
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}

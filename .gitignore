@@ -4,6 +4,9 @@ node_modules/
 # Build
 dist/
 
+# Código gerado pelo Prisma
+src/generated/
+
 # Testes
 coverage/
 

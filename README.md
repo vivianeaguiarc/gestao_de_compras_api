@@ -11,6 +11,7 @@ Em desenvolvimento. A base técnica está pronta, e as funcionalidades de negóc
 **Disponível hoje**
 
 - Servidor Express com a rota `GET /health`
+- Conexão com o PostgreSQL por meio do Prisma, ainda sem tabelas
 - Testes automatizados da API
 - Verificações de qualidade a cada commit e no CI
 
@@ -27,20 +28,29 @@ Em desenvolvimento. A base técnica está pronta, e as funcionalidades de negóc
 
 | Em uso                  | Planejadas |
 | ----------------------- | ---------- |
-| Node.js e TypeScript    | PostgreSQL |
-| Express e Zod           | Prisma     |
-| Jest e Supertest        | Pino       |
-| ESLint e Prettier       | Swagger    |
+| Node.js e TypeScript    |            |
+| Express e Zod           | Pino       |
+| PostgreSQL e Prisma     | Swagger    |
+| Jest e Supertest        |            |
+| ESLint e Prettier       |            |
 | Husky, lint-staged e CI |            |
 
 ## Como executar
 
-Pré-requisitos: [Node.js](https://nodejs.org/) 26 ou superior e Git.
+Pré-requisitos: [Node.js](https://nodejs.org/) 26 ou superior, Git e [Docker](https://www.docker.com/products/docker-desktop/).
 
 ```bash
 git clone https://github.com/vivianeaguiarc/gestao_de_compras_api.git
 cd gestao_de_compras_api
 npm ci
+cp .env.example .env
+```
+
+No `.env`, troque `troque-esta-senha` nos dois lugares pela mesma senha, usando somente letras e números. Depois:
+
+```bash
+docker compose up -d --wait
+npm run db:generate
 npm run dev
 ```
 
@@ -52,24 +62,19 @@ Acesse <http://localhost:3000/health>. A resposta esperada é:
 
 ## Configuração
 
-A API funciona sem configuração adicional. Para mudar os valores padrão, copie o `.env.example` para `.env` e edite-o:
+As configurações ficam no arquivo `.env`, criado a partir do `.env.example`.
 
-```bash
-cp .env.example .env
-```
-
-| Variável | Padrão | Função                                |
-| -------- | ------ | ------------------------------------- |
-| `PORT`   | `3000` | Porta em que a API recebe requisições |
+| Variável                                             | Padrão       | Função                                             |
+| ---------------------------------------------------- | ------------ | -------------------------------------------------- |
+| `PORT`                                               | `3000`       | Porta em que a API recebe requisições              |
+| `DATABASE_URL`                                       | obrigatória  | Endereço do PostgreSQL usado pela API              |
+| `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD` | obrigatórias | Banco, usuário e senha criados pelo Docker Compose |
 
 A API valida as variáveis ao iniciar e encerra com uma mensagem de erro se algum valor for inválido. O `.env` não é versionado.
 
 ## Banco de dados local
 
-O PostgreSQL roda em um contêiner e exige o [Docker](https://www.docker.com/products/docker-desktop/). A API ainda não se conecta a ele.
-
-1. Crie o `.env`, como descrito em [Configuração](#configuração), e troque o valor de `POSTGRES_PASSWORD`.
-2. Inicie o banco:
+O PostgreSQL roda em um contêiner. A API e os testes exigem que ele esteja ligado:
 
 ```bash
 docker compose up -d --wait
@@ -85,16 +90,17 @@ O nome do banco, o usuário e a senha são aplicados somente na primeira inicial
 
 ## Scripts
 
-| Comando                | Função                                          |
-| ---------------------- | ----------------------------------------------- |
-| `npm run dev`          | Inicia a API e reinicia a cada alteração        |
-| `npm test`             | Executa os testes                               |
-| `npm run lint`         | Procura problemas no código                     |
-| `npm run format`       | Corrige a formatação                            |
-| `npm run format:check` | Verifica a formatação sem alterar arquivos      |
-| `npm run typecheck`    | Verifica os tipos                               |
-| `npm run build`        | Compila o código para `dist/`                   |
-| `npm start`            | Executa a versão compilada; exige o build antes |
+| Comando                | Função                                             |
+| ---------------------- | -------------------------------------------------- |
+| `npm run dev`          | Inicia a API e reinicia a cada alteração           |
+| `npm test`             | Executa os testes                                  |
+| `npm run lint`         | Procura problemas no código                        |
+| `npm run format`       | Corrige a formatação                               |
+| `npm run format:check` | Verifica a formatação sem alterar arquivos         |
+| `npm run typecheck`    | Verifica os tipos                                  |
+| `npm run db:generate`  | Gera o código do Prisma; repita ao mudar o esquema |
+| `npm run build`        | Compila o código para `dist/`                      |
+| `npm start`            | Executa a versão compilada; exige o build antes    |
 
 ## Estrutura
 
@@ -102,12 +108,16 @@ O nome do banco, o usuário e a senha são aplicados somente na primeira inicial
 ├── .github/workflows/   # CI
 ├── .husky/              # Hooks do Git
 ├── docs/                # Requisitos, arquitetura e planejamento
+├── prisma/              # Esquema do banco de dados
 ├── src/
 │   ├── app.ts           # Aplicação Express e rotas
 │   ├── server.ts        # Inicialização do servidor
+│   ├── database/        # Conexão com o banco
+│   ├── generated/       # Código gerado pelo Prisma, fora do Git
 │   └── shared/          # Recursos compartilhados, como a configuração
 ├── test/                # Testes da API
-└── compose.yaml         # PostgreSQL local
+├── compose.yaml         # PostgreSQL local
+└── prisma.config.ts     # Configuração do Prisma
 ```
 
 ## Contribuição

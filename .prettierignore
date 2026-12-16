@@ -6,3 +6,6 @@ package-lock.json
 # Documentação escrita manualmente
 CLAUDE.md
 docs/
+
+# Arquivos locais criados por uma extensão do VS Code
+.github/modernize/

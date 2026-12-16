@@ -2,12 +2,12 @@
   "compilerOptions": {
     "target": "es2024",
     "module": "nodenext",
-    "types": ["node"],
-    "rootDir": "src",
-    "outDir": "dist",
+    "types": ["node", "jest"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
-    "skipLibCheck": true
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true
   },
-  "include": ["src"]
+  "include": ["src", "test"]
 }

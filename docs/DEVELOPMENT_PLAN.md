@@ -51,12 +51,13 @@ Os comandos concretos do `lint-staged` devem respeitar as diferenças entre back
 
 ### Etapa 2 — Fundação do backend
 
-- Criar aplicação NestJS.
-- Configurar `@nestjs/config`, `.env`, `.env.example` e validação de configuração no startup.
+- Criar aplicação Express com TypeScript.
+- Configurar `.env`, `.env.example` e validação das variáveis de ambiente com Zod no startup.
+- Configurar logs técnicos com Pino.
 - Subir PostgreSQL para desenvolvimento.
 - Configurar Prisma e conexão com banco.
 - Revisar o modelo conceitual e criar o primeiro `schema.prisma` e migrations.
-- Configurar Swagger/OpenAPI.
+- Configurar Swagger/OpenAPI com `swagger-ui-express`.
 - Criar estrutura inicial modular e tratamento básico de erros.
 
 ### Etapa 3 — Autenticação e usuários
@@ -65,7 +66,7 @@ Os comandos concretos do `lint-staged` devem respeitar as diferenças entre back
 - Implementar login e logout.
 - Implementar JWT em cookie HttpOnly e persistência de sessão no banco.
 - Implementar expiração após sete minutos de inatividade e revogação.
-- Implementar guards e autorização por perfil e propriedade do registro.
+- Implementar middlewares de autenticação e autorização por perfil e propriedade do registro.
 - Implementar limite de quatro usuários comuns ativos com proteção contra concorrência.
 - Implementar cadastro, desativação e reativação de usuários.
 - Implementar recuperação de senha com token hash, uso único e validade limitada.

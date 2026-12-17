@@ -160,6 +160,8 @@ O detalhamento de atributos, relacionamentos e pendências está em `DATABASE_SC
 
 ## 9. Validação, erros, logs e auditoria
 
+- Documentar cada rota em `src/docs/openapi.ts`, no mesmo PR que a criar; os schemas de entrada e saída são gerados dos schemas Zod com `z.toJSONSchema()`. Um teste falha se houver rota sem documentação.
+
 - Utilizar schemas Zod, aplicados por middleware, para validar entradas.
 - Retornar códigos e formatos HTTP coerentes por meio de um middleware central de erros.
 - Utilizar Pino para os logs técnicos.

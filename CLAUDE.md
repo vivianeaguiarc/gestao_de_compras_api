@@ -606,6 +606,7 @@ Não inventar respostas para os itens abaixo. Investigar e discutir quando a eta
 - viabilidade e cobertura da consulta NFC-e nos estados;
 - provedor de e-mail;
 - hospedagem e estratégia de deploy;
+- manter ou esconder a documentação `/docs` em produção (decidir na Fase 13);
 - retenção legal e privacidade dos dados.
 
 Quando um item se tornar necessário, apresente opções, vantagens, desvantagens, recomendação técnica e impacto no MVP. Não transformar uma hipótese em requisito aprovado.
@@ -631,6 +632,7 @@ Não assuma que o histórico anterior corresponde ao ambiente atual. Se este arq
 - A API se conecta ao PostgreSQL pelo Prisma 7.10.1. Existe a tabela `users`, com a primeira migration; ainda não há rotas de usuários, autenticação nem outras funcionalidades de negócio.
 - Os testes usam um banco próprio, com o final `_test`, criado automaticamente pelo `npm test`.
 - Existe um padrão único de erros (`AppError` e middleware central) e o middleware `validateBody`, com mensagens do Zod em português. Os logs técnicos usam o Pino, com ocultação de senhas, cookies e `Authorization`, e um ID por requisição (`X-Request-Id`).
+- A documentação da API é servida em `/docs` (Swagger UI) e `/docs/openapi.json`, montada à mão em `src/docs/openapi.ts` com schemas gerados pelo Zod. Um teste exige que toda rota esteja documentada. O script de instalação do `@scarf/scarf`, dependência do Swagger UI que envia estatísticas de uso, está bloqueado; o validador externo do Swagger UI está desligado.
 - O TypeScript está na versão 6.0, porque `ts-jest` e `typescript-eslint` ainda não aceitavam a 7.
 - A `main` não tem regra de proteção no GitHub, por decisão da pessoa desenvolvedora; conferir o CI antes do merge.
 - O NestJS foi substituído por Express + TypeScript antes do início da implementação.

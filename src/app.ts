@@ -1,5 +1,6 @@
 import express from 'express';
 
+import { docsRouter } from './docs/docs.routes';
 import {
   errorHandler,
   notFoundHandler,
@@ -16,6 +17,8 @@ app.use(express.json());
 app.get('/health', (_req, res) => {
   res.status(200).json({ status: 'ok' });
 });
+
+app.use('/docs', docsRouter);
 
 // Devem ficar depois de todas as rotas.
 app.use(notFoundHandler);

@@ -1,6 +1,7 @@
 import { pino, type DestinationStream, type Logger } from 'pino';
 
-import { parseEnv, type LogLevel } from './env';
+import { env } from './config';
+import type { LogLevel } from './env';
 
 // Campos que nunca devem aparecer nos logs, mesmo que alguém os registre.
 export const REDACTED_PATHS = [
@@ -20,4 +21,4 @@ export function createLogger(
   return pino({ level, redact: REDACTED_PATHS }, destination);
 }
 
-export const logger = createLogger(parseEnv(process.env).LOG_LEVEL);
+export const logger = createLogger(env.LOG_LEVEL);

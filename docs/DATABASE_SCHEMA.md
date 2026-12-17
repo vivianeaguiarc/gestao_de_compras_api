@@ -213,14 +213,15 @@ Representa uma sessão autenticada persistida no servidor.
 Campos conceituais:
 - `id`: UUID, PK.
 - `userId`: FK para `User`.
-- `tokenHash`: hash do identificador/token de sessão.
+- `tokenHash`: hash SHA-256 do token de sessão (`CHAR(64)`, único). O token só existe no cookie.
 - `lastActivityAt`: última atividade válida.
-- `expiresAt`: expiração efetiva.
+- `expiresAt`: limite absoluto, 8 horas após o login.
 - `revokedAt`: timestamp nullable para revogação.
 - `createdAt`.
 
 Regras:
-- Inatividade máxima de sete minutos.
+- Inatividade máxima de sete minutos; `lastActivityAt` é atualizado a cada requisição válida.
+- Sessão de usuário desativado não autoriza requisições.
 - Sessão revogada ou expirada não pode autorizar requisições.
 - Validar sessão no banco em cada requisição protegida.
 - O token bruto não deve ser persistido no banco nem registrado em logs.
@@ -285,7 +286,7 @@ Os itens abaixo são decisões técnicas pendentes, não lacunas a serem preench
 2. Fórmula e distribuição de descontos/acréscimos entre cabeçalho e itens.
 3. Conversões de unidades e normalização de apresentações para comparação.
 4. Campos exatos de auditoria e operações que podem não ter usuário autenticado.
-5. Política de renovação de sessão e sincronização da expiração JWT/cookie/banco.
+5. ~~Política de renovação de sessão.~~ Definida: inatividade de 7 minutos, limite absoluto de 8 horas, cookie sem `Max-Age` e expiração controlada pelo banco.
 6. Índices finais após análise das consultas e relatórios.
 7. Prazo de validade e invalidação de tokens de recuperação.
 8. Política de retenção, proteção e acesso aos dados fiscais em JSON.

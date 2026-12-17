@@ -9,5 +9,5 @@ export async function resetDatabase(): Promise<void> {
     throw new Error('resetDatabase só pode ser usado no banco de testes.');
   }
 
-  await prisma.$executeRaw`TRUNCATE TABLE "audit_logs", "users"`;
+  await prisma.$executeRaw`TRUNCATE TABLE "sessions", "audit_logs", "users"`;
 }

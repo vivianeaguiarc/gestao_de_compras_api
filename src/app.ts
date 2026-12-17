@@ -1,5 +1,6 @@
 import express from 'express';
 
+import { authRouter } from './auth/auth.routes';
 import { docsRouter } from './docs/docs.routes';
 import {
   errorHandler,
@@ -18,6 +19,7 @@ app.get('/health', (_req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 
+app.use('/auth', authRouter);
 app.use('/docs', docsRouter);
 
 // Devem ficar depois de todas as rotas.

@@ -56,7 +56,7 @@ Usar soluções simples e proporcionais ao MVP. Não introduzir padrões, biblio
 ### Backend
 - Node.js, TypeScript e Express.
 - PostgreSQL e Prisma.
-- JWT em cookie HttpOnly com sessão persistida no banco.
+- Token de sessão aleatório em cookie HttpOnly, com o hash guardado no banco (sem JWT).
 - Zod para validar entradas e variáveis de ambiente.
 - Pino para logs técnicos.
 - Swagger/OpenAPI com `swagger-ui-express`.
@@ -97,7 +97,7 @@ Não adicionar Redis, microsserviços, monorepo ou Playwright ao MVP.
 
 ## 6. Autenticação e sessões
 
-- JWT em cookie HttpOnly; nunca guardar token em `localStorage`.
+- Token de sessão aleatório em cookie HttpOnly; o banco guarda só o hash SHA-256; nunca guardar token em `localStorage`.
 - Cookie Secure em produção e SameSite adequado ao deployment.
 - Sessões persistidas no PostgreSQL; validar sessão em cada requisição protegida.
 - Expiração após sete minutos de inatividade.

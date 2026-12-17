@@ -1,11 +1,9 @@
 import { app } from './app';
 import { prisma } from './database/prisma';
-import { parseEnv } from './shared/env';
+import { env } from './shared/config';
 import { logger } from './shared/logger';
 
 async function start(): Promise<void> {
-  const env = parseEnv(process.env);
-
   // Falha na inicialização se o banco estiver inacessível.
   await prisma.$queryRaw`SELECT 1`;
 

@@ -116,9 +116,12 @@ Para qualidade de código nos dois repositórios: ESLint, Prettier, `eslint-conf
 
 ## 6. Autenticação e autorização
 
-- Autenticação por JWT armazenado em cookie `HttpOnly`.
+- Autenticação por token de sessão aleatório (32 bytes) em cookie `HttpOnly`, com o hash SHA-256 guardado no banco. O JWT foi descartado em 17/12/2026: como a sessão é consultada e atualizada no banco a cada requisição, por causa da inatividade e da revogação, ele não traria vantagem e exigiria uma chave secreta e a validação da assinatura.
 - Cookie `Secure` em produção e política `SameSite` adequada à implantação.
-- Não armazenar JWT em `localStorage`.
+- Não armazenar o token em `localStorage`.
+- Cookie `session` com `HttpOnly`, `SameSite=Strict`, `Path=/` e sem `Max-Age`; `Secure` quando `NODE_ENV=production`.
+- Sessão válida enquanto houver uso nos últimos 7 minutos, com limite absoluto de 8 horas após o login.
+- Login com mensagem única ("E-mail ou senha inválidos.") e tempo de resposta semelhante para e-mail inexistente, senha errada e usuário desativado.
 - Sessões persistidas no PostgreSQL, com hash do token/sessão armazenado no banco.
 - Expiração após sete minutos de inatividade.
 - Requisições protegidas validam a sessão no backend; logout revoga a sessão.

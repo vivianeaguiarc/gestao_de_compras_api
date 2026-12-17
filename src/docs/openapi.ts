@@ -54,6 +54,18 @@ export const openApiDocument = {
           },
           '400': errorResponse('Dados inválidos.'),
           '401': errorResponse('E-mail ou senha inválidos.'),
+          '403': errorResponse('Origem da requisição não permitida (CSRF).'),
+          '429': {
+            ...errorResponse(
+              '10 tentativas erradas em 15 minutos a partir do mesmo IP.',
+            ),
+            headers: {
+              'Retry-After': {
+                description: 'Segundos até poder tentar de novo.',
+                schema: { type: 'integer' },
+              },
+            },
+          },
         },
       },
     },
@@ -64,7 +76,10 @@ export const openApiDocument = {
         description:
           'Revoga a sessão no servidor e apaga o cookie. Responde 204 mesmo sem sessão válida.',
         security: [],
-        responses: { '204': { description: 'Sessão encerrada.' } },
+        responses: {
+          '204': { description: 'Sessão encerrada.' },
+          '403': errorResponse('Origem da requisição não permitida (CSRF).'),
+        },
       },
     },
     '/auth/me': {

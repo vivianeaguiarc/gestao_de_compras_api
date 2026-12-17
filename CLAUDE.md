@@ -305,7 +305,7 @@ Decisão atual:
 - expiração por 7 minutos de inatividade e limite absoluto de 8 horas;
 - sem Redis no MVP.
 
-Ainda precisam ser detalhados: proteção CSRF, configuração CORS e limite de tentativas de login. Não assumir que o cookie `SameSite=Strict` elimina a necessidade de proteção CSRF.
+CORS (`CORS_ORIGINS`), proteção CSRF por verificação do `Origin` e limite de 10 tentativas de login erradas por IP a cada 15 minutos estão implementados. Em produção, atrás de proxy, configurar o Express para ler o IP real (`trust proxy`) e o protocolo correto, senão o limite e a verificação de origem falham.
 
 ### Configuração
 
@@ -596,7 +596,7 @@ Não inventar respostas para os itens abaixo. Investigar e discutir quando a eta
 - arredondamento e precisão de quantidades/preços;
 - conversões de unidade e apresentação de produtos;
 - auditoria para operações sem usuário autenticado;
-- CORS, CSRF, domínios e atributos de cookie;
+- domínios de produção, `trust proxy` e eventual ajuste do `SameSite` (Fase 13);
 - índices, paginação e limites de exportação;
 - prazo e fluxo de `PasswordResetToken`;
 - retenção e minimização de dados fiscais;
@@ -630,7 +630,7 @@ Não assuma que o histórico anterior corresponde ao ambiente atual. Se este arq
 - ESLint, Prettier, Husky, lint-staged, `git-commit-msg-linter`, Jest, Supertest e CI estão configurados.
 - A API se conecta ao PostgreSQL pelo Prisma 7.10.1. Existem as tabelas `users` e `audit_logs`; a auditoria é permanente (trigger que recusa `UPDATE` e `DELETE`) e é gravada pela função `recordAudit`, que oculta campos sensíveis e aceita transações; ainda não há rotas de usuários, autenticação nem outras funcionalidades de negócio.
 - Senhas usam Argon2id do próprio Node (`src/auth/password.ts`), com 12 a 128 caracteres. O Admin principal é criado com `npm run admin:create` (`src/users/create-admin.ts`), com auditoria.
-- Login, logout e `GET /auth/me` funcionam com sessões no banco (`src/auth/`). Ainda faltam CORS, CSRF, limite de tentativas de login e permissões por papel.
+- Login, logout e `GET /auth/me` funcionam com sessões no banco (`src/auth/`). CORS, proteção CSRF e limite de tentativas de login estão ativos. Ainda faltam as permissões por papel.
 - Os testes usam um banco próprio, com o final `_test`, criado automaticamente pelo `npm test`. Rodam um arquivo por vez e limpam as tabelas com `resetDatabase` (`TRUNCATE`), que se recusa a rodar fora do banco de testes.
 - Existe um padrão único de erros (`AppError` e middleware central) e o middleware `validateBody`, com mensagens do Zod em português. Os logs técnicos usam o Pino, com ocultação de senhas, cookies e `Authorization`, e um ID por requisição (`X-Request-Id`).
 - A documentação da API é servida em `/docs` (Swagger UI) e `/docs/openapi.json`, montada à mão em `src/docs/openapi.ts` com schemas gerados pelo Zod. Um teste exige que toda rota esteja documentada. O script de instalação do `@scarf/scarf`, dependência do Swagger UI que envia estatísticas de uso, está bloqueado; o validador externo do Swagger UI está desligado.

@@ -23,6 +23,9 @@ process.env.DATABASE_URL = testDatabaseUrl.href;
 // Mantém a saída dos testes limpa.
 process.env.LOG_LEVEL = 'silent';
 
+// Frontend fictício, usado nos testes de CORS e CSRF.
+process.env.CORS_ORIGINS = 'http://frontend.test';
+
 /** @type {import('jest').Config} */
 export default {
   testEnvironment: 'node',

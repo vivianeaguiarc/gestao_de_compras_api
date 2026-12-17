@@ -6,13 +6,17 @@ import {
   errorHandler,
   notFoundHandler,
 } from './shared/middlewares/error-handler';
+import { cors } from './shared/middlewares/cors';
 import { requestLogger } from './shared/middlewares/request-logger';
+import { verifyOrigin } from './shared/middlewares/verify-origin';
 
 export const app = express();
 
 // Não revela que a API usa Express.
 app.disable('x-powered-by');
 app.use(requestLogger);
+app.use(cors);
+app.use(verifyOrigin);
 app.use(express.json());
 
 app.get('/health', (_req, res) => {

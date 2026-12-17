@@ -76,6 +76,7 @@ As configurações ficam no arquivo `.env`, criado a partir do `.env.example`.
 | `PORT`                                               | `3000`        | Porta em que a API recebe requisições                                                        |
 | `DATABASE_URL`                                       | obrigatória   | Endereço do PostgreSQL usado pela API                                                        |
 | `NODE_ENV`                                           | `development` | Ambiente: `development`, `test` ou `production`; em produção, o cookie de sessão exige HTTPS |
+| `CORS_ORIGINS`                                       | vazia         | Frontends que podem chamar a API, separados por vírgula, como `http://localhost:3001`        |
 | `LOG_LEVEL`                                          | `info`        | Detalhe dos logs: `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent`             |
 | `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD` | obrigatórias  | Banco, usuário e senha criados pelo Docker Compose                                           |
 

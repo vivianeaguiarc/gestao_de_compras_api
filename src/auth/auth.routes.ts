@@ -4,6 +4,7 @@ import { AppError } from '../shared/errors/app-error';
 import { validateBody } from '../shared/middlewares/validate-body';
 import { loginSchema } from './auth.schemas';
 import { login } from './auth.service';
+import { loginRateLimit } from './login-rate-limit';
 import { authenticate } from './authenticate';
 import { revokeSession } from './session';
 import {
@@ -14,21 +15,26 @@ import {
 
 export const authRouter = Router();
 
-authRouter.post('/login', validateBody(loginSchema), async (req, res) => {
-  const { email, password } = req.body as { email: string; password: string };
+authRouter.post(
+  '/login',
+  loginRateLimit,
+  validateBody(loginSchema),
+  async (req, res) => {
+    const { email, password } = req.body as { email: string; password: string };
 
-  try {
-    const { token, user } = await login(email, password);
-    setSessionCookie(res, token);
-    res.status(200).json({ user });
-  } catch (error) {
-    if (error instanceof AppError && error.code === 'INVALID_CREDENTIALS') {
-      // Sem e-mail nem senha no log.
-      req.log.warn('Tentativa de login recusada.');
+    try {
+      const { token, user } = await login(email, password);
+      setSessionCookie(res, token);
+      res.status(200).json({ user });
+    } catch (error) {
+      if (error instanceof AppError && error.code === 'INVALID_CREDENTIALS') {
+        // Sem e-mail nem senha no log.
+        req.log.warn('Tentativa de login recusada.');
+      }
+      throw error;
     }
-    throw error;
-  }
-});
+  },
+);
 
 // Funciona mesmo com a sessão já expirada: o objetivo é encerrá-la.
 authRouter.post('/logout', async (req, res) => {

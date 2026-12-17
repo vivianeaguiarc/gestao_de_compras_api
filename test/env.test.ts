@@ -8,6 +8,7 @@ describe('parseEnv', () => {
       PORT: 4000,
       DATABASE_URL,
       NODE_ENV: 'development',
+      CORS_ORIGINS: [],
       LOG_LEVEL: 'info',
     });
   });
@@ -30,6 +31,24 @@ describe('parseEnv', () => {
     (url) => {
       expect(() => parseEnv({ DATABASE_URL: url })).toThrow(
         'DATABASE_URL: deve ser um endereço iniciado por postgresql://',
+      );
+    },
+  );
+
+  it('separa as origens do CORS_ORIGINS', () => {
+    expect(
+      parseEnv({
+        DATABASE_URL,
+        CORS_ORIGINS: 'http://localhost:3001, https://app.example.com',
+      }).CORS_ORIGINS,
+    ).toEqual(['http://localhost:3001', 'https://app.example.com']);
+  });
+
+  it.each(['localhost:3001', 'http://localhost:3001/', 'ftp://example.com'])(
+    'recusa a origem inválida "%s"',
+    (origin) => {
+      expect(() => parseEnv({ DATABASE_URL, CORS_ORIGINS: origin })).toThrow(
+        'CORS_ORIGINS',
       );
     },
   );

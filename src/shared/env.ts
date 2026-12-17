@@ -12,6 +12,14 @@ export const LOG_LEVELS = [
 
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
+const ORIGIN_MESSAGE =
+  'deve ser uma lista de origens separadas por vírgula, como http://localhost:3001';
+
+// Origem: protocolo, domínio e porta, sem caminho nem barra no final.
+const originSchema = z
+  .url({ protocol: /^https?$/, error: ORIGIN_MESSAGE })
+  .refine((value) => new URL(value).origin === value, ORIGIN_MESSAGE);
+
 const PORT_MESSAGE = 'deve ser um número inteiro entre 1 e 65535';
 
 const envSchema = z.object({
@@ -31,6 +39,17 @@ const envSchema = z.object({
       'deve ser development, test ou production',
     )
     .default('development'),
+  // Frontends autorizados a chamar a API pelo navegador. Vazio: nenhum.
+  CORS_ORIGINS: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(originSchema)),
   LOG_LEVEL: z
     .enum(LOG_LEVELS, `deve ser um destes valores: ${LOG_LEVELS.join(', ')}`)
     .default('info'),

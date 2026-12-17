@@ -167,6 +167,21 @@ O detalhamento de atributos, relacionamentos e pendências está em `DATABASE_SC
 - Logs técnicos não substituem a auditoria de negócio.
 - Auditoria registra operações relevantes, autor quando conhecido, entidade, ação, data/hora e valores anteriores/novos quando aplicável.
 
+Todo erro da API usa o mesmo formato. `details` aparece apenas em erros de validação:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Dados inválidos.",
+    "details": [{ "field": "email", "message": "Formato do endereço de e-mail inválido" }]
+  }
+}
+```
+
+- Erros esperados usam a classe `AppError`, com status HTTP, código e mensagem.
+- Erros inesperados respondem 500 com mensagem genérica; os detalhes ficam só no log do servidor.
+
 ## 10. Integração fiscal NFC-e
 
 - No MVP, a importação por QR Code será limitada à NFC-e, modelo 65.

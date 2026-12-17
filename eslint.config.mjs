@@ -15,6 +15,13 @@ export default defineConfig(
         tsconfigRootDir: import.meta.dirname,
       },
     },
+    rules: {
+      // Parâmetros iniciados por _ são exigidos pela assinatura, mas não usados.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_' },
+      ],
+    },
   },
   // Deve ser o último: desativa regras que conflitam com o Prettier.
   prettier,

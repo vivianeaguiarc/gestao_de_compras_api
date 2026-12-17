@@ -630,6 +630,7 @@ Não assuma que o histórico anterior corresponde ao ambiente atual. Se este arq
 - ESLint, Prettier, Husky, lint-staged, `git-commit-msg-linter`, Jest, Supertest e CI estão configurados.
 - A API se conecta ao PostgreSQL pelo Prisma 7.10.1. Existe a tabela `users`, com a primeira migration; ainda não há rotas de usuários, autenticação nem outras funcionalidades de negócio.
 - Os testes usam um banco próprio, com o final `_test`, criado automaticamente pelo `npm test`.
+- Existe um padrão único de erros (`AppError` e middleware central) e o middleware `validateBody`, com mensagens do Zod em português. Os logs ainda usam `console`; o Pino não foi configurado.
 - O TypeScript está na versão 6.0, porque `ts-jest` e `typescript-eslint` ainda não aceitavam a 7.
 - A `main` não tem regra de proteção no GitHub, por decisão da pessoa desenvolvedora; conferir o CI antes do merge.
 - O NestJS foi substituído por Express + TypeScript antes do início da implementação.

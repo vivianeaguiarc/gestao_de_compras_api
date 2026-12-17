@@ -118,7 +118,7 @@ O nome do banco, o usuário e a senha são aplicados somente na primeira inicial
 │   ├── server.ts        # Inicialização do servidor
 │   ├── database/        # Conexão com o banco
 │   ├── generated/       # Código gerado pelo Prisma, fora do Git
-│   └── shared/          # Recursos compartilhados, como a configuração
+│   └── shared/          # Configuração, erros e middlewares compartilhados
 ├── test/                # Testes da API
 ├── compose.yaml         # PostgreSQL local
 └── prisma.config.ts     # Configuração do Prisma

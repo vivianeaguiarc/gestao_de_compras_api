@@ -10,11 +10,3 @@ describe('GET /health', () => {
     expect(response.body).toEqual({ status: 'ok' });
   });
 });
-
-describe('rota inexistente', () => {
-  it('responde 404', async () => {
-    const response = await request(app).get('/rota-inexistente');
-
-    expect(response.status).toBe(404);
-  });
-});

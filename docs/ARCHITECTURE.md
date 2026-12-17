@@ -133,6 +133,8 @@ Para qualidade de código nos dois repositórios: ESLint, Prettier, `eslint-conf
 - O Admin principal é criado pelo comando `npm run admin:create`, no terminal, com a senha digitada sem aparecer na tela.
 - Senhas com 12 a 128 caracteres, sem exigência de combinações de caracteres. Hash com Argon2id do próprio Node (`crypto.argon2`), com os parâmetros mínimos da OWASP (19 MiB, 2 passadas, paralelismo 1) e salt aleatório, guardado no formato PHC.
 - Usuário comum atua somente sobre seus próprios registros; Admin pode atuar sobre todos.
+- Permissão por papel com o middleware `requireRole`, depois do `authenticate`. A recusa responde 403 e é auditada como `ACCESS_DENIED`.
+- Gestão de usuários exclusiva do Admin: cadastrar, listar, desativar e reativar. A desativação encerra todas as sessões do usuário; o Admin principal não pode ser desativado. A senha inicial é definida pelo Admin, até existir o fluxo de troca e recuperação de senha.
 
 Os detalhes de renovação da sessão, CSRF, CORS e proteção contra abuso de login serão especificados durante a implementação de autenticação, sem enfraquecer as regras acima.
 

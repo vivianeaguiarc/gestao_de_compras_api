@@ -35,7 +35,7 @@ Relações: sessões, tokens de recuperação, compras criadas, transações PIX
 Regras:
 - Um Admin principal; não permitir criação de Admin pelo painel. Um índice único parcial impede um segundo `ADMIN` no banco.
 - Até quatro usuários comuns ativos.
-- O limite de usuários ativos deve ser protegido contra concorrência no backend e no banco/estratégia transacional adequada, não apenas por validação de tela.
+- O limite de usuários ativos deve ser protegido contra concorrência no backend e no banco/estratégia transacional adequada, não apenas por validação de tela. Implementado pelo trigger `users_enforce_active_limit`, que pega uma trava (`pg_advisory_xact_lock`) antes de contar os usuários comuns ativos e recusa o 5º; o código também conta antes, para dar uma mensagem clara.
 - E-mail único; uma restrição `CHECK` recusa letras maiúsculas.
 
 ### 2.2 Purchase

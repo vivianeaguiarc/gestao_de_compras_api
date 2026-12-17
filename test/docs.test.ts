@@ -15,7 +15,10 @@ interface Layer {
 function listRoutes(stack: Layer[], prefix = ''): string[] {
   return stack.flatMap((layer) => {
     if (layer.route) {
-      const path = `${prefix}${layer.route.path}`.replace(/:(\w+)/g, '{$1}');
+      const path = `${prefix}${layer.route.path}`
+        .replace(/:(\w+)/g, '{$1}')
+        // "/users/" (rota "/" de um router) vira "/users", como no OpenAPI.
+        .replace(/(.)\/$/, '$1');
       const methods = new Set(layer.route.stack.map((s) => s.method));
       return [...methods].map((method) => `${method} ${path}`);
     }

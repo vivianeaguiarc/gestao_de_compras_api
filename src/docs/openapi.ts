@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { loginSchema, sessionUserSchema } from '../auth/auth.schemas';
 import { errorResponseSchema } from '../shared/errors/error-response';
+import { createUserSchema, publicUserSchema } from '../users/user.schemas';
 
 // Converte um schema Zod em JSON Schema, o formato usado pelo OpenAPI 3.1.
 function toSchema(schema: z.ZodType): Record<string, unknown> {
@@ -18,6 +19,41 @@ function jsonContent(schemaRef: string) {
 
 const healthResponseSchema = z.object({ status: z.literal('ok') });
 const userResponseSchema = z.object({ user: sessionUserSchema });
+const publicUserResponseSchema = z.object({ user: publicUserSchema });
+const userListResponseSchema = z.object({ users: z.array(publicUserSchema) });
+
+const adminOnly = {
+  '401': { $ref: '#/components/responses/Unauthenticated' },
+  '403': { $ref: '#/components/responses/Forbidden' },
+};
+
+const userIdParameter = {
+  name: 'id',
+  in: 'path',
+  required: true,
+  schema: { type: 'string', format: 'uuid' },
+};
+
+function userAction(summary: string, description: string) {
+  return {
+    post: {
+      tags: ['Usuários'],
+      summary,
+      description,
+      parameters: [userIdParameter],
+      responses: {
+        '200': {
+          description: 'Usuário atualizado.',
+          content: jsonContent('PublicUserResponse'),
+        },
+        '400': errorResponse('Identificador inválido.'),
+        ...adminOnly,
+        '404': errorResponse('Usuário não encontrado.'),
+        '409': errorResponse('A ação não pode ser feita no estado atual.'),
+      },
+    },
+  };
+}
 
 function errorResponse(description: string) {
   return { description, content: jsonContent('ErrorResponse') };
@@ -95,6 +131,43 @@ export const openApiDocument = {
         },
       },
     },
+    '/users': {
+      get: {
+        tags: ['Usuários'],
+        summary: 'Lista os usuários (somente Admin)',
+        responses: {
+          '200': {
+            description: 'Usuários cadastrados, sem o hash da senha.',
+            content: jsonContent('UserListResponse'),
+          },
+          ...adminOnly,
+        },
+      },
+      post: {
+        tags: ['Usuários'],
+        summary: 'Cadastra um usuário comum (somente Admin)',
+        description:
+          'O papel é sempre USER. No máximo 4 usuários comuns ativos; o limite é garantido também pelo banco.',
+        requestBody: { required: true, content: jsonContent('CreateUserRequest') },
+        responses: {
+          '201': {
+            description: 'Usuário cadastrado.',
+            content: jsonContent('PublicUserResponse'),
+          },
+          '400': errorResponse('Dados inválidos.'),
+          ...adminOnly,
+          '409': errorResponse('E-mail em uso ou limite de usuários atingido.'),
+        },
+      },
+    },
+    '/users/{id}/deactivate': userAction(
+      'Desativa um usuário (somente Admin)',
+      'Encerra todas as sessões do usuário. O Admin principal não pode ser desativado.',
+    ),
+    '/users/{id}/reactivate': userAction(
+      'Reativa um usuário (somente Admin)',
+      'Respeita o limite de 4 usuários comuns ativos.',
+    ),
     '/health': {
       get: {
         tags: ['Sistema'],
@@ -112,6 +185,10 @@ export const openApiDocument = {
   // Por padrão, as rotas exigem a sessão; as públicas usam security: [].
   security: [{ sessionCookie: [] }],
   components: {
+    responses: {
+      Unauthenticated: errorResponse('Sessão inválida ou expirada.'),
+      Forbidden: errorResponse('Somente o Admin pode fazer esta ação.'),
+    },
     securitySchemes: {
       sessionCookie: { type: 'apiKey', in: 'cookie', name: 'session' },
     },
@@ -119,6 +196,9 @@ export const openApiDocument = {
       HealthResponse: toSchema(healthResponseSchema),
       LoginRequest: toSchema(loginSchema),
       UserResponse: toSchema(userResponseSchema),
+      CreateUserRequest: toSchema(createUserSchema),
+      PublicUserResponse: toSchema(publicUserResponseSchema),
+      UserListResponse: toSchema(userListResponseSchema),
       ErrorResponse: toSchema(errorResponseSchema),
     },
 

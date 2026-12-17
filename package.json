@@ -19,7 +19,8 @@
     "prepare": "husky",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev"
+    "db:migrate": "prisma migrate dev",
+    "admin:create": "tsx --env-file-if-exists=.env src/users/create-admin.cli.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

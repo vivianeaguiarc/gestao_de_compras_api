@@ -25,7 +25,7 @@ Campos conceituais:
 - `id`: UUID, PK.
 - `name`: nome do usuário, com até 120 caracteres.
 - `email`: e-mail único, com até 254 caracteres, sempre em minúsculas.
-- `passwordHash`: hash seguro da senha.
+- `passwordHash`: hash Argon2id da senha, no formato PHC (`$argon2id$v=19$m=...,t=...,p=...$salt$hash`), que guarda os parâmetros junto do resultado.
 - `role`: papel, inicialmente `ADMIN` ou `USER`.
 - `isActive`: indica se a conta está ativa.
 - `createdAt`, `updatedAt`: timestamps técnicos.

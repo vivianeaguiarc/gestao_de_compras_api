@@ -125,6 +125,8 @@ Para qualidade de código nos dois repositórios: ESLint, Prettier, `eslint-conf
 - O backend é a autoridade para autenticação, autorização e regras de acesso.
 - CORS e proteção CSRF serão configurados conforme os domínios e o modelo de cookies da implantação.
 - Um Admin principal e até quatro usuários comuns ativos. O painel não permitirá criar outros Admins.
+- O Admin principal é criado pelo comando `npm run admin:create`, no terminal, com a senha digitada sem aparecer na tela.
+- Senhas com 12 a 128 caracteres, sem exigência de combinações de caracteres. Hash com Argon2id do próprio Node (`crypto.argon2`), com os parâmetros mínimos da OWASP (19 MiB, 2 passadas, paralelismo 1) e salt aleatório, guardado no formato PHC.
 - Usuário comum atua somente sobre seus próprios registros; Admin pode atuar sobre todos.
 
 Os detalhes de renovação da sessão, CSRF, CORS e proteção contra abuso de login serão especificados durante a implementação de autenticação, sem enfraquecer as regras acima.

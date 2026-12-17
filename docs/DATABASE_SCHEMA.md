@@ -28,6 +28,7 @@ Campos conceituais:
 - `passwordHash`: hash Argon2id da senha, no formato PHC (`$argon2id$v=19$m=...,t=...,p=...$salt$hash`), que guarda os parâmetros junto do resultado.
 - `role`: papel, inicialmente `ADMIN` ou `USER`.
 - `isActive`: indica se a conta está ativa.
+- `mustChangePassword`: verdadeiro quando a senha foi definida pelo Admin, no cadastro ou na redefinição; o usuário precisa trocá-la antes de usar o sistema.
 - `createdAt`, `updatedAt`: timestamps técnicos.
 
 Relações: sessões, tokens de recuperação, compras criadas, transações PIX criadas e registros de auditoria.

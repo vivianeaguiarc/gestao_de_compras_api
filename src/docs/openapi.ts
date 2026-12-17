@@ -1,8 +1,16 @@
 import { z } from 'zod';
 
-import { loginSchema, sessionUserSchema } from '../auth/auth.schemas';
+import {
+  changePasswordSchema,
+  loginSchema,
+  sessionUserSchema,
+} from '../auth/auth.schemas';
 import { errorResponseSchema } from '../shared/errors/error-response';
-import { createUserSchema, publicUserSchema } from '../users/user.schemas';
+import {
+  createUserSchema,
+  publicUserSchema,
+  resetPasswordSchema,
+} from '../users/user.schemas';
 
 // Converte um schema Zod em JSON Schema, o formato usado pelo OpenAPI 3.1.
 function toSchema(schema: z.ZodType): Record<string, unknown> {
@@ -118,6 +126,25 @@ export const openApiDocument = {
         },
       },
     },
+    '/auth/change-password': {
+      post: {
+        tags: ['Autenticação'],
+        summary: 'Troca a própria senha',
+        description:
+          'Exige a senha atual. Encerra as outras sessões do usuário e mantém a atual. Disponível também para quem precisa trocar a senha no primeiro acesso.',
+        requestBody: {
+          required: true,
+          content: jsonContent('ChangePasswordRequest'),
+        },
+        responses: {
+          '204': { description: 'Senha trocada.' },
+          '400': errorResponse('Dados inválidos ou senha atual incorreta.'),
+          '401': { $ref: '#/components/responses/Unauthenticated' },
+          '403': errorResponse('Origem da requisição não permitida (CSRF).'),
+          '429': errorResponse('10 tentativas erradas em 15 minutos a partir do mesmo IP.'),
+        },
+      },
+    },
     '/auth/me': {
       get: {
         tags: ['Autenticação'],
@@ -164,6 +191,18 @@ export const openApiDocument = {
       'Desativa um usuário (somente Admin)',
       'Encerra todas as sessões do usuário. O Admin principal não pode ser desativado.',
     ),
+    '/users/{id}/password': {
+      post: {
+        ...userAction(
+          'Redefine a senha de um usuário (somente Admin)',
+          'Para quem esqueceu a senha. Encerra as sessões do usuário, que precisa trocar a senha no próximo acesso.',
+        ).post,
+        requestBody: {
+          required: true,
+          content: jsonContent('ResetPasswordRequest'),
+        },
+      },
+    },
     '/users/{id}/reactivate': userAction(
       'Reativa um usuário (somente Admin)',
       'Respeita o limite de 4 usuários comuns ativos.',
@@ -187,7 +226,9 @@ export const openApiDocument = {
   components: {
     responses: {
       Unauthenticated: errorResponse('Sessão inválida ou expirada.'),
-      Forbidden: errorResponse('Somente o Admin pode fazer esta ação.'),
+      Forbidden: errorResponse(
+        'Somente o Admin pode fazer esta ação, ou a senha precisa ser trocada antes.',
+      ),
     },
     securitySchemes: {
       sessionCookie: { type: 'apiKey', in: 'cookie', name: 'session' },
@@ -197,6 +238,8 @@ export const openApiDocument = {
       LoginRequest: toSchema(loginSchema),
       UserResponse: toSchema(userResponseSchema),
       CreateUserRequest: toSchema(createUserSchema),
+      ResetPasswordRequest: toSchema(resetPasswordSchema),
+      ChangePasswordRequest: toSchema(changePasswordSchema),
       PublicUserResponse: toSchema(publicUserResponseSchema),
       UserListResponse: toSchema(userListResponseSchema),
       ErrorResponse: toSchema(errorResponseSchema),

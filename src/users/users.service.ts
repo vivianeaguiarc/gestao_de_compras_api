@@ -4,7 +4,7 @@ import type { SessionUser } from '../auth/session';
 import { prisma } from '../database/prisma';
 import { AppError } from '../shared/errors/app-error';
 import { parseOrThrow } from '../shared/validation';
-import { createUserSchema } from './user.schemas';
+import { createUserSchema, resetPasswordSchema } from './user.schemas';
 
 // Mesmo limite garantido pelo trigger users_enforce_active_limit.
 export const MAX_ACTIVE_USERS = 4;
@@ -15,6 +15,7 @@ const publicFields = {
   email: true,
   role: true,
   isActive: true,
+  mustChangePassword: true,
   createdAt: true,
 } as const;
 
@@ -92,7 +93,14 @@ export async function createUser(admin: SessionUser, input: unknown) {
   try {
     return await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
-        data: { name, email, passwordHash, role: 'USER' },
+        // O Admin conhece esta senha: o usuário troca no primeiro acesso.
+        data: {
+          name,
+          email,
+          passwordHash,
+          role: 'USER',
+          mustChangePassword: true,
+        },
         select: publicFields,
       });
 
@@ -150,6 +158,49 @@ export async function deactivateUser(admin: SessionUser, id: string) {
       entityId: id,
       oldValues: { isActive: true },
       newValues: { isActive: false },
+    });
+
+    return updated;
+  });
+}
+
+// Define uma senha nova para quem a esqueceu. O usuário perde as sessões e
+// precisa trocá-la no próximo acesso.
+export async function resetPassword(
+  admin: SessionUser,
+  id: string,
+  input: unknown,
+) {
+  const { password } = parseOrThrow(resetPasswordSchema, input);
+  const user = await findUserOrThrow(id);
+
+  if (user.role === 'ADMIN') {
+    throw new AppError(
+      409,
+      'CANNOT_RESET_ADMIN_PASSWORD',
+      'O Admin troca a própria senha em /auth/change-password.',
+    );
+  }
+
+  const passwordHash = await hashPassword(password);
+
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.user.update({
+      where: { id },
+      data: { passwordHash, mustChangePassword: true },
+      select: publicFields,
+    });
+
+    await tx.session.updateMany({
+      where: { userId: id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+
+    await recordAudit(tx, {
+      action: 'PASSWORD_RESET',
+      userId: admin.id,
+      entityType: 'User',
+      entityId: id,
     });
 
     return updated;

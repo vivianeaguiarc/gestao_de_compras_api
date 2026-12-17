@@ -4,8 +4,9 @@ import { AppError } from '../shared/errors/app-error';
 import { validateBody } from '../shared/middlewares/validate-body';
 import { loginSchema } from './auth.schemas';
 import { login } from './auth.service';
-import { loginRateLimit } from './login-rate-limit';
-import { authenticate } from './authenticate';
+import { changePasswordRateLimit, loginRateLimit } from './login-rate-limit';
+import { authenticateAllowingPasswordChange } from './authenticate';
+import { changePassword } from './change-password';
 import { revokeSession } from './session';
 import {
   clearSessionCookie,
@@ -48,6 +49,17 @@ authRouter.post('/logout', async (req, res) => {
   res.status(204).end();
 });
 
-authRouter.get('/me', authenticate, (req, res) => {
+authRouter.post(
+  '/change-password',
+  changePasswordRateLimit,
+  authenticateAllowingPasswordChange,
+  async (req, res) => {
+    // authenticate garante que req.auth existe.
+    await changePassword(req.auth!, req.body);
+    res.status(204).end();
+  },
+);
+
+authRouter.get('/me', authenticateAllowingPasswordChange, (req, res) => {
   res.status(200).json({ user: req.auth?.user });
 });

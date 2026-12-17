@@ -13,6 +13,7 @@ Em desenvolvimento. A base técnica está pronta, e as funcionalidades de negóc
 - Servidor Express com a rota `GET /health`
 - Banco PostgreSQL acessado pelo Prisma, com a tabela de usuários
 - Padrão único de erros, validação de entrada e logs estruturados
+- Documentação interativa da API com Swagger
 - Testes automatizados da API
 - Verificações de qualidade a cada commit e no CI
 
@@ -30,8 +31,9 @@ Em desenvolvimento. A base técnica está pronta, e as funcionalidades de negóc
 | Em uso                  | Planejadas |
 | ----------------------- | ---------- |
 | Node.js e TypeScript    |            |
-| Express, Zod e Pino     | Swagger    |
+| Express, Zod e Pino     |            |
 | PostgreSQL e Prisma     |            |
+| Swagger (OpenAPI)       |            |
 | Jest e Supertest        |            |
 | ESLint e Prettier       |            |
 | Husky, lint-staged e CI |            |
@@ -61,6 +63,8 @@ Acesse <http://localhost:3000/health>. A resposta esperada é:
 ```json
 { "status": "ok" }
 ```
+
+A documentação da API fica em <http://localhost:3000/docs>, e a descrição OpenAPI em <http://localhost:3000/docs/openapi.json>.
 
 ## Configuração
 
@@ -121,6 +125,7 @@ O nome do banco, o usuário e a senha são aplicados somente na primeira inicial
 │   ├── app.ts           # Aplicação Express e rotas
 │   ├── server.ts        # Inicialização do servidor
 │   ├── database/        # Conexão com o banco
+│   ├── docs/            # Documentação OpenAPI e Swagger UI
 │   ├── generated/       # Código gerado pelo Prisma, fora do Git
 │   └── shared/          # Configuração, erros e middlewares compartilhados
 ├── test/                # Testes da API

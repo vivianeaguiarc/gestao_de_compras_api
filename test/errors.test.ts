@@ -1,9 +1,13 @@
+import { Writable } from 'node:stream';
+
 import express from 'express';
+import { pinoHttp } from 'pino-http';
 import request from 'supertest';
 import { z } from 'zod';
 
 import { app } from '../src/app';
 import { AppError } from '../src/shared/errors/app-error';
+import { createLogger } from '../src/shared/logger';
 import { errorHandler } from '../src/shared/middlewares/error-handler';
 import { validateBody } from '../src/shared/middlewares/validate-body';
 
@@ -11,8 +15,18 @@ interface ErrorBody {
   error: { code: string; message: string; details?: { field: string }[] };
 }
 
+// Guarda os logs da aplicação de teste para conferir o que foi registrado.
+let logOutput = '';
+const logDestination = new Writable({
+  write(chunk: Buffer, _encoding, callback) {
+    logOutput += chunk.toString();
+    callback();
+  },
+});
+
 // Aplicação só para os testes, com rotas que produzem cada tipo de erro.
 const testApp = express();
+testApp.use(pinoHttp({ logger: createLogger('error', logDestination) }));
 testApp.use(express.json());
 testApp.post(
   '/validar',
@@ -26,7 +40,7 @@ testApp.get('/erro-esperado', () => {
 });
 testApp.get('/erro-inesperado', async () => {
   await Promise.resolve();
-  throw new Error('senha=segredo');
+  throw new Error('detalhe interno do banco');
 });
 testApp.use(errorHandler);
 
@@ -66,17 +80,14 @@ describe('formato dos erros', () => {
   });
 
   it('esconde os detalhes de um erro inesperado', async () => {
-    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
-
     const response = await request(testApp).get('/erro-inesperado');
 
     expect(response.status).toBe(500);
     expect(response.body).toEqual({
       error: { code: 'INTERNAL_ERROR', message: 'Erro interno do servidor.' },
     });
-    expect(JSON.stringify(response.body)).not.toContain('segredo');
-    expect(log).toHaveBeenCalled();
-    log.mockRestore();
+    expect(JSON.stringify(response.body)).not.toContain('detalhe interno');
+    expect(logOutput).toContain('detalhe interno do banco');
   });
 });
 

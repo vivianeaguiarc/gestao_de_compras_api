@@ -8,7 +8,7 @@ export const notFoundHandler: RequestHandler = () => {
 };
 
 // Último middleware: transforma qualquer erro em uma resposta no mesmo formato.
-export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
   if (error instanceof AppError) {
     res.status(error.statusCode).json({
       error: {
@@ -44,7 +44,7 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   }
 
   // Erro inesperado: os detalhes ficam só no log do servidor.
-  console.error('Erro inesperado na requisição.', error);
+  req.log.error({ err: error }, 'Erro inesperado na requisição.');
   res.status(500).json({
     error: { code: 'INTERNAL_ERROR', message: 'Erro interno do servidor.' },
   });

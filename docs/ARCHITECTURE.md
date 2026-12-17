@@ -181,6 +181,8 @@ Todo erro da API usa o mesmo formato. `details` aparece apenas em erros de valid
 
 - Erros esperados usam a classe `AppError`, com status HTTP, código e mensagem.
 - Erros inesperados respondem 500 com mensagem genérica; os detalhes ficam só no log do servidor.
+- Cada requisição recebe um ID, registrado no log e devolvido no cabeçalho `X-Request-Id`.
+- O logger oculta senhas, hashes de senha, cookies e o cabeçalho `Authorization`; o corpo das requisições não é registrado.
 
 ## 10. Integração fiscal NFC-e
 

@@ -20,6 +20,9 @@ if (!testDatabaseUrl.pathname.endsWith('_test')) {
 
 process.env.DATABASE_URL = testDatabaseUrl.href;
 
+// Mantém a saída dos testes limpa.
+process.env.LOG_LEVEL = 'silent';
+
 /** @type {import('jest').Config} */
 export default {
   testEnvironment: 'node',

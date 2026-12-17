@@ -7,6 +7,7 @@ describe('parseEnv', () => {
     expect(parseEnv({ PORT: '4000', DATABASE_URL })).toEqual({
       PORT: 4000,
       DATABASE_URL,
+      LOG_LEVEL: 'info',
     });
   });
 
@@ -31,6 +32,18 @@ describe('parseEnv', () => {
       );
     },
   );
+
+  it('aceita um LOG_LEVEL válido', () => {
+    expect(parseEnv({ DATABASE_URL, LOG_LEVEL: 'debug' }).LOG_LEVEL).toBe(
+      'debug',
+    );
+  });
+
+  it('recusa um LOG_LEVEL inválido', () => {
+    expect(() => parseEnv({ DATABASE_URL, LOG_LEVEL: 'verbose' })).toThrow(
+      'LOG_LEVEL: deve ser um destes valores',
+    );
+  });
 
   it('não expõe os valores recebidos na mensagem de erro', () => {
     expect(() =>

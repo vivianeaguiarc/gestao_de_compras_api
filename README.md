@@ -12,6 +12,7 @@ Em desenvolvimento. A base técnica está pronta, e as funcionalidades de negóc
 
 - Servidor Express com a rota `GET /health`
 - Banco PostgreSQL acessado pelo Prisma, com a tabela de usuários
+- Padrão único de erros, validação de entrada e logs estruturados
 - Testes automatizados da API
 - Verificações de qualidade a cada commit e no CI
 
@@ -29,8 +30,8 @@ Em desenvolvimento. A base técnica está pronta, e as funcionalidades de negóc
 | Em uso                  | Planejadas |
 | ----------------------- | ---------- |
 | Node.js e TypeScript    |            |
-| Express e Zod           | Pino       |
-| PostgreSQL e Prisma     | Swagger    |
+| Express, Zod e Pino     | Swagger    |
+| PostgreSQL e Prisma     |            |
 | Jest e Supertest        |            |
 | ESLint e Prettier       |            |
 | Husky, lint-staged e CI |            |
@@ -65,11 +66,14 @@ Acesse <http://localhost:3000/health>. A resposta esperada é:
 
 As configurações ficam no arquivo `.env`, criado a partir do `.env.example`.
 
-| Variável                                             | Padrão       | Função                                             |
-| ---------------------------------------------------- | ------------ | -------------------------------------------------- |
-| `PORT`                                               | `3000`       | Porta em que a API recebe requisições              |
-| `DATABASE_URL`                                       | obrigatória  | Endereço do PostgreSQL usado pela API              |
-| `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD` | obrigatórias | Banco, usuário e senha criados pelo Docker Compose |
+| Variável                                             | Padrão       | Função                                                                           |
+| ---------------------------------------------------- | ------------ | -------------------------------------------------------------------------------- |
+| `PORT`                                               | `3000`       | Porta em que a API recebe requisições                                            |
+| `DATABASE_URL`                                       | obrigatória  | Endereço do PostgreSQL usado pela API                                            |
+| `LOG_LEVEL`                                          | `info`       | Detalhe dos logs: `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent` |
+| `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD` | obrigatórias | Banco, usuário e senha criados pelo Docker Compose                               |
+
+Cada resposta traz o cabeçalho `X-Request-Id`, que identifica a requisição nos logs. Senhas, cookies e o cabeçalho `Authorization` aparecem como `[Redacted]`.
 
 A API valida as variáveis ao iniciar e encerra com uma mensagem de erro se algum valor for inválido. O `.env` não é versionado.
 

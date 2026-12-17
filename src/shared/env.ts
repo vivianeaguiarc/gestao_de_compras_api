@@ -1,5 +1,17 @@
 import { z } from 'zod';
 
+export const LOG_LEVELS = [
+  'fatal',
+  'error',
+  'warn',
+  'info',
+  'debug',
+  'trace',
+  'silent',
+] as const;
+
+export type LogLevel = (typeof LOG_LEVELS)[number];
+
 const PORT_MESSAGE = 'deve ser um número inteiro entre 1 e 65535';
 
 const envSchema = z.object({
@@ -13,6 +25,9 @@ const envSchema = z.object({
     protocol: /^postgresql$/,
     error: 'deve ser um endereço iniciado por postgresql://',
   }),
+  LOG_LEVEL: z
+    .enum(LOG_LEVELS, `deve ser um destes valores: ${LOG_LEVELS.join(', ')}`)
+    .default('info'),
 });
 
 export type Env = z.infer<typeof envSchema>;

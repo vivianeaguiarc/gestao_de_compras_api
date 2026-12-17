@@ -1,6 +1,7 @@
 import { app } from './app';
 import { prisma } from './database/prisma';
 import { parseEnv } from './shared/env';
+import { logger } from './shared/logger';
 
 async function start(): Promise<void> {
   const env = parseEnv(process.env);
@@ -13,11 +14,11 @@ async function start(): Promise<void> {
       throw error;
     }
 
-    console.log(`API disponível em http://localhost:${env.PORT}`);
+    logger.info(`API disponível em http://localhost:${env.PORT}`);
   });
 }
 
 start().catch((error: unknown) => {
-  console.error('Não foi possível iniciar a API.', error);
+  logger.error({ err: error }, 'Não foi possível iniciar a API.');
   process.exitCode = 1;
 });

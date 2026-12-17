@@ -144,6 +144,14 @@ O nome do banco, o usuário e a senha são aplicados somente na primeira inicial
 
 O desenvolvimento usa branches curtas, Pull Requests e [Conventional Commits](https://www.conventionalcommits.org/pt-br/). Os hooks verificam o código e a mensagem a cada commit, e o CI repete as verificações do código em cada Pull Request.
 
+## Frontend
+
+A interface fica no repositório [gestao_de_compras_frontend](https://github.com/vivianeaguiarc/gestao_de_compras_frontend) e roda em <http://localhost:3001>. Para que o navegador possa chamar a API, inclua no `.env` da API:
+
+```bash
+CORS_ORIGINS=http://localhost:3001
+```
+
 ## Documentação
 
 - [Requisitos](docs/SRS.md)

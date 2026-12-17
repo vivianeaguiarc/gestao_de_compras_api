@@ -30,8 +30,8 @@ O frontend e o backend serão aplicações separadas. O backend será um monóli
 - Comunicação: API REST sobre HTTPS, documentada com Swagger/OpenAPI.
 - Arquitetura: monólito modular no backend; frontend separado.
 - Repositórios Git independentes, sem monorepo:
-  - `gestao-de-compras-api`
-  - `gestao-de-compras-web`
+  - `gestao_de_compras_api`
+  - `gestao_de_compras_frontend`
 - Não utilizar microsserviços nem Redis no MVP.
 - Hospedar frontend, backend e banco em serviços gerenciados separados.
 
@@ -40,7 +40,7 @@ O frontend e o backend serão aplicações separadas. O backend será um monóli
 Os módulos serão organizados por domínio. Estrutura inicial prevista:
 
 ```text
-gestao-de-compras-api/
+gestao_de_compras_api/
 ├── src/
 │   ├── audit/
 │   ├── auth/
@@ -77,7 +77,7 @@ Dentro dos módulos, começar com uma estrutura simples — rotas, `Controller`,
 ## 4. Organização do frontend
 
 ```text
-gestao-de-compras-web/
+gestao_de_compras_frontend/
 ├── src/
 │   ├── app/
 │   ├── components/
@@ -230,7 +230,7 @@ Todo erro da API usa o mesmo formato. `details` aparece apenas em erros de valid
 ## 13. Testes e integração contínua
 
 - Backend: testes unitários, testes de integração e testes E2E de API com Jest e Supertest.
-- Frontend: testes relevantes de componentes e comportamentos, além de lint e verificação de tipos. A ferramenta específica de testes de componentes será definida antes dessa implementação.
+- Frontend: testes relevantes de componentes e comportamentos, além de lint e verificação de tipos. Os testes de componentes usam Vitest e Testing Library, com `jsdom`.
 - Playwright fica fora do MVP.
 - Não perseguir 100% de cobertura artificial; priorizar regras de negócio e fluxos críticos.
 - GitHub Actions nos dois repositórios: instalação, lint, typecheck e testes em Pull Requests.

@@ -12,8 +12,8 @@ Cada incremento deve resolver um problema claro, ter escopo controlado, testes p
 
 Manter dois repositórios Git independentes, sem monorepo:
 
-- `gestao-de-compras-api`
-- `gestao-de-compras-web`
+- `gestao_de_compras_api`
+- `gestao_de_compras_frontend`
 
 A documentação principal do projeto ficará inicialmente em `docs/` no repositório backend. Cada repositório terá seu próprio README, configuração, dependências, CI e histórico Git.
 
@@ -223,7 +223,7 @@ Não exigir 100% de cobertura artificial. Priorizar regras de negócio, limites,
 
 - Verificar componentes e comportamentos relevantes.
 - Executar ESLint e typecheck.
-- Definir ferramenta específica de testes de componentes antes de implementar essa camada; não presumir Jest como configuração final do frontend sem avaliar o ambiente Next.js.
+- Testes de componentes com Vitest e Testing Library, escolhidos em 17/12/2026 por entenderem TypeScript e módulos sem configuração extra no Next.js.
 
 Playwright fica fora do MVP. Cobertura deve ser útil, não uma meta percentual artificial.
 

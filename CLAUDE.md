@@ -242,6 +242,7 @@ Prever exportação de relatórios em PDF e Excel, respeitando filtros, permiss�
 - Recharts para gráficos
 - `fetch` nativo para chamadas HTTP; não adotar Axios no MVP sem justificativa concreta
 - Serviços HTTP organizados em `src/services/`
+- Vitest e Testing Library para testes de componentes
 
 ### Bibliotecas/integrações previstas
 
@@ -262,8 +263,8 @@ Prever exportação de relatórios em PDF e Excel, respeitando filtros, permiss�
 
 ### Repositórios
 
-- Backend: `gestao-de-compras-api`
-- Frontend: `gestao-de-compras-web`
+- Backend: `gestao_de_compras_api`
+- Frontend: `gestao_de_compras_frontend`, na porta 3001
 
 O caminho local pode variar entre ambientes. Confirme o diretório atual e o nome real do repositório antes de comandos.
 
@@ -600,7 +601,6 @@ Não inventar respostas para os itens abaixo. Investigar e discutir quando a eta
 - índices, paginação e limites de exportação;
 - prazo e fluxo de `PasswordResetToken`;
 - retenção e minimização de dados fiscais;
-- ferramenta de testes do frontend;
 - viabilidade e cobertura da consulta NFC-e nos estados;
 - provedor de e-mail;
 - hospedagem e estratégia de deploy;
@@ -622,7 +622,7 @@ O estado real é sempre o que for encontrado no ambiente, não o que estiver des
 
 Não assuma que o histórico anterior corresponde ao ambiente atual. Se este arquivo divergir do que foi encontrado, informe a diferença e siga o estado real.
 
-### Retrato de 16/12/2026
+### Retrato de 17/12/2026
 
 - O projeto foi reiniciado do zero em outro ambiente.
 - A estrutura mínima com Express e TypeScript existe, com a rota `GET /health` e testes.
@@ -637,6 +637,7 @@ Não assuma que o histórico anterior corresponde ao ambiente atual. Se este arq
 - O TypeScript está na versão 6.0, porque `ts-jest` e `typescript-eslint` ainda não aceitavam a 7.
 - A `main` não tem regra de proteção no GitHub, por decisão da pessoa desenvolvedora; conferir o CI antes do merge.
 - O NestJS foi substituído por Express + TypeScript antes do início da implementação.
+- O frontend existe em `C:\worspaces\gestao_de_compras_frontend` (repositório `gestao_de_compras_frontend`): Next.js 16.5, React 19, TypeScript, Tailwind 4, Vitest e Testing Library, com ESLint, Prettier, Husky, lint-staged, validação de commits e CI. Roda na porta 3001. Ainda não tem telas nem integração com a API. Para o navegador chamar a API, o `.env` da API precisa de `CORS_ORIGINS=http://localhost:3001`.
 - Node.js 26.15.0 LTS e npm 11.21.3 estão instalados; o Docker Desktop 4.103.0 usa o WSL 2.
 - O PostgreSQL 18.7 de desenvolvimento roda pelo `compose.yaml` e precisa estar ligado para iniciar a API e executar os testes.
 - O Prisma 8 ainda era release candidate. O Prisma 7 traz alertas de segurança do pacote `effect`, usado pela linha de comando; reavaliar ao atualizar.

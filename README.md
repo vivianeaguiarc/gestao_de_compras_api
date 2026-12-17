@@ -15,12 +15,13 @@ Em desenvolvimento. A base técnica está pronta, e as funcionalidades de negóc
 - Padrão único de erros, validação de entrada e logs estruturados
 - Documentação interativa da API com Swagger
 - Login e logout com sessão em cookie, expirando após 7 minutos sem uso
+- Gestão de usuários pelo Admin, com limite de 4 usuários comuns ativos
 - Testes automatizados da API
 - Verificações de qualidade a cada commit e no CI
 
 **Planejado para o MVP**
 
-- Usuários, autenticação e permissões
+- Troca e recuperação de senha
 - Cadastro de produtos e supermercados
 - Registro manual de compras, com itens e formas de pagamento
 - Registro informativo de Pix, separado das compras

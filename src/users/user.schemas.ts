@@ -12,8 +12,22 @@ export const emailSchema = z
 // O máximo impede que senhas enormes deixem o hash lento demais.
 export const passwordSchema = z.string().min(12).max(128);
 
-export const createAdminSchema = z.object({
+// Dados de cadastro. O papel nunca vem do cliente: é definido pelo servidor.
+export const createUserSchema = z.object({
   name: nameSchema,
   email: emailSchema,
   password: passwordSchema,
+});
+
+export const createAdminSchema = createUserSchema;
+
+export const userIdParamsSchema = z.object({ id: z.uuid() });
+
+export const publicUserSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  email: z.email(),
+  role: z.enum(['ADMIN', 'USER']),
+  isActive: z.boolean(),
+  createdAt: z.iso.datetime(),
 });

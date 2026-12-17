@@ -600,7 +600,6 @@ Não inventar respostas para os itens abaixo. Investigar e discutir quando a eta
 - índices, paginação e limites de exportação;
 - prazo e fluxo de `PasswordResetToken`;
 - retenção e minimização de dados fiscais;
-- concorrência para respeitar o limite de quatro usuários comuns ativos;
 - ferramenta de testes do frontend;
 - viabilidade e cobertura da consulta NFC-e nos estados;
 - provedor de e-mail;
@@ -630,7 +629,8 @@ Não assuma que o histórico anterior corresponde ao ambiente atual. Se este arq
 - ESLint, Prettier, Husky, lint-staged, `git-commit-msg-linter`, Jest, Supertest e CI estão configurados.
 - A API se conecta ao PostgreSQL pelo Prisma 7.10.1. Existem as tabelas `users` e `audit_logs`; a auditoria é permanente (trigger que recusa `UPDATE` e `DELETE`) e é gravada pela função `recordAudit`, que oculta campos sensíveis e aceita transações; ainda não há rotas de usuários, autenticação nem outras funcionalidades de negócio.
 - Senhas usam Argon2id do próprio Node (`src/auth/password.ts`), com 12 a 128 caracteres. O Admin principal é criado com `npm run admin:create` (`src/users/create-admin.ts`), com auditoria.
-- Login, logout e `GET /auth/me` funcionam com sessões no banco (`src/auth/`). CORS, proteção CSRF e limite de tentativas de login estão ativos. Ainda faltam as permissões por papel.
+- Login, logout e `GET /auth/me` funcionam com sessões no banco (`src/auth/`). CORS, proteção CSRF e limite de tentativas de login estão ativos.
+- Gestão de usuários pelo Admin (`/users`: cadastrar, listar, desativar e reativar), com `requireRole`, auditoria e limite de 4 usuários comuns ativos garantido por trigger com trava no banco. A senha inicial é definida pelo Admin; faltam a troca e a recuperação de senha.
 - Os testes usam um banco próprio, com o final `_test`, criado automaticamente pelo `npm test`. Rodam um arquivo por vez e limpam as tabelas com `resetDatabase` (`TRUNCATE`), que se recusa a rodar fora do banco de testes.
 - Existe um padrão único de erros (`AppError` e middleware central) e o middleware `validateBody`, com mensagens do Zod em português. Os logs técnicos usam o Pino, com ocultação de senhas, cookies e `Authorization`, e um ID por requisição (`X-Request-Id`).
 - A documentação da API é servida em `/docs` (Swagger UI) e `/docs/openapi.json`, montada à mão em `src/docs/openapi.ts` com schemas gerados pelo Zod. Um teste exige que toda rota esteja documentada. O script de instalação do `@scarf/scarf`, dependência do Swagger UI que envia estatísticas de uso, está bloqueado; o validador externo do Swagger UI está desligado.

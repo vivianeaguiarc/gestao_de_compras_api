@@ -131,6 +131,7 @@ Para qualidade de código nos dois repositórios: ESLint, Prettier, `eslint-conf
 - Limite de 10 tentativas de login erradas a cada 15 minutos por IP, sem contar logins certos, com resposta 429 e `Retry-After`. Sem bloqueio por conta. Contagem em memória, adequada a um único servidor.
 - Um Admin principal e até quatro usuários comuns ativos. O painel não permitirá criar outros Admins.
 - O Admin principal é criado pelo comando `npm run admin:create`, no terminal, com a senha digitada sem aparecer na tela.
+- Se o Admin esquecer a senha, `npm run admin:reset-password` define uma nova da mesma forma. Quem executa já tem acesso ao servidor e ao banco, por isso a troca no próximo acesso não é exigida. As sessões abertas do Admin são revogadas e a ação é auditada como ação do sistema.
 - Senhas com 12 a 128 caracteres, sem exigência de combinações de caracteres. Hash com Argon2id do próprio Node (`crypto.argon2`), com os parâmetros mínimos da OWASP (19 MiB, 2 passadas, paralelismo 1) e salt aleatório, guardado no formato PHC.
 - Usuário comum atua somente sobre seus próprios registros; Admin pode atuar sobre todos.
 - Permissão por papel com o middleware `requireRole`, depois do `authenticate`. A recusa responde 403 e é auditada como `ACCESS_DENIED`.

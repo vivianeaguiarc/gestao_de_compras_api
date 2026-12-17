@@ -42,6 +42,7 @@ Os módulos serão organizados por domínio. Estrutura inicial prevista:
 ```text
 gestao-de-compras-api/
 ├── src/
+│   ├── audit/
 │   ├── auth/
 │   ├── users/
 │   ├── purchases/

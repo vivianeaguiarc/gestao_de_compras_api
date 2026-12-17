@@ -126,7 +126,9 @@ Para qualidade de código nos dois repositórios: ESLint, Prettier, `eslint-conf
 - Expiração após sete minutos de inatividade.
 - Requisições protegidas validam a sessão no backend; logout revoga a sessão.
 - O backend é a autoridade para autenticação, autorização e regras de acesso.
-- CORS e proteção CSRF serão configurados conforme os domínios e o modelo de cookies da implantação.
+- CORS liberado somente para as origens de `CORS_ORIGINS`, com envio do cookie; vazio por padrão.
+- Proteção CSRF por verificação do cabeçalho `Origin` em `POST`, `PUT`, `PATCH` e `DELETE`: aceita a própria API e as origens de `CORS_ORIGINS`, recusa as demais com 403 e aceita requisições sem `Origin`, que não vêm de navegador. Soma-se ao cookie `SameSite=Strict`.
+- Limite de 10 tentativas de login erradas a cada 15 minutos por IP, sem contar logins certos, com resposta 429 e `Retry-After`. Sem bloqueio por conta. Contagem em memória, adequada a um único servidor.
 - Um Admin principal e até quatro usuários comuns ativos. O painel não permitirá criar outros Admins.
 - O Admin principal é criado pelo comando `npm run admin:create`, no terminal, com a senha digitada sem aparecer na tela.
 - Senhas com 12 a 128 caracteres, sem exigência de combinações de caracteres. Hash com Argon2id do próprio Node (`crypto.argon2`), com os parâmetros mínimos da OWASP (19 MiB, 2 passadas, paralelismo 1) e salt aleatório, guardado no formato PHC.

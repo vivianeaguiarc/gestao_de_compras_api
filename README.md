@@ -101,18 +101,19 @@ O nome do banco, o usuário e a senha são aplicados somente na primeira inicial
 
 ## Scripts
 
-| Comando                | Função                                             |
-| ---------------------- | -------------------------------------------------- |
-| `npm run dev`          | Inicia a API e reinicia a cada alteração           |
-| `npm test`             | Executa os testes                                  |
-| `npm run lint`         | Procura problemas no código                        |
-| `npm run format`       | Corrige a formatação                               |
-| `npm run format:check` | Verifica a formatação sem alterar arquivos         |
-| `npm run typecheck`    | Verifica os tipos                                  |
-| `npm run db:migrate`   | Aplica as migrations no banco local e cria novas   |
-| `npm run db:generate`  | Gera o código do Prisma; repita ao mudar o esquema |
-| `npm run build`        | Compila o código para `dist/`                      |
-| `npm start`            | Executa a versão compilada; exige o build antes    |
+| Comando                | Função                                                   |
+| ---------------------- | -------------------------------------------------------- |
+| `npm run dev`          | Inicia a API e reinicia a cada alteração                 |
+| `npm test`             | Executa os testes                                        |
+| `npm run lint`         | Procura problemas no código                              |
+| `npm run format`       | Corrige a formatação                                     |
+| `npm run format:check` | Verifica a formatação sem alterar arquivos               |
+| `npm run typecheck`    | Verifica os tipos                                        |
+| `npm run db:migrate`   | Aplica as migrations no banco local e cria novas         |
+| `npm run db:generate`  | Gera o código do Prisma; repita ao mudar o esquema       |
+| `npm run admin:create` | Cria o Admin principal, perguntando nome, e-mail e senha |
+| `npm run build`        | Compila o código para `dist/`                            |
+| `npm start`            | Executa a versão compilada; exige o build antes          |
 
 ## Estrutura
 

@@ -11,7 +11,7 @@ Em desenvolvimento. A base técnica está pronta, e as funcionalidades de negóc
 **Disponível hoje**
 
 - Servidor Express com a rota `GET /health`
-- Banco PostgreSQL acessado pelo Prisma, com a tabela de usuários
+- Banco PostgreSQL acessado pelo Prisma, com as tabelas de usuários e de auditoria
 - Padrão único de erros, validação de entrada e logs estruturados
 - Documentação interativa da API com Swagger
 - Testes automatizados da API
@@ -123,6 +123,7 @@ O nome do banco, o usuário e a senha são aplicados somente na primeira inicial
 ├── prisma/              # Esquema e migrations do banco de dados
 ├── src/
 │   ├── app.ts           # Aplicação Express e rotas
+│   ├── audit/           # Registro da auditoria
 │   ├── server.ts        # Inicialização do servidor
 │   ├── database/        # Conexão com o banco
 │   ├── docs/            # Documentação OpenAPI e Swagger UI

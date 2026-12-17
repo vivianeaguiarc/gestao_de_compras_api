@@ -164,18 +164,20 @@ Registra operações relevantes para rastreabilidade.
 Campos conceituais:
 - `id`: UUID, PK.
 - `userId`: FK nullable para `User`, pois algumas operações podem ocorrer sem usuário autenticado.
-- `action`: ação executada.
-- `entityType`: tipo de entidade afetada.
-- `entityId`: identificador da entidade afetada.
+- `action`: ação executada, com até 50 caracteres; a lista de ações válidas fica no código (`AUDIT_ACTIONS`).
+- `entityType`: tipo de entidade afetada, opcional, pois algumas ações não afetam um registro específico.
+- `entityId`: identificador da entidade afetada, opcional.
 - `oldValues`: JSON nullable com valores anteriores.
 - `newValues`: JSON nullable com valores novos.
 - `createdAt`: timestamp técnico.
 
 Regras:
-- Registro permanente; sem edição ou exclusão pelo fluxo normal.
+- Registro permanente; sem edição ou exclusão pelo fluxo normal. Um trigger no banco recusa `UPDATE` e `DELETE`.
+- A chave estrangeira para `User` usa `ON DELETE RESTRICT`.
+- Índices em `(entityType, entityId)`, `userId` e `createdAt`, para a consulta do Admin.
 - Registrar operações relevantes, incluindo cancelamentos e reativações.
 - Quando aplicável, gravar auditoria na mesma transação da operação de negócio.
-- Definir quais campos devem ser omitidos ou mascarados para evitar registrar segredos e dados sensíveis desnecessários.
+- Os campos `password`, `passwordHash`, `token` e `tokenHash` são gravados como `[Redacted]`, em qualquer nível do JSON.
 
 ### 2.9 Notification
 

@@ -28,6 +28,9 @@ export default {
   testEnvironment: 'node',
   roots: ['<rootDir>/test'],
   globalSetup: '<rootDir>/test/global-setup.ts',
+  // Os arquivos de teste compartilham o banco de testes: um por vez, para que
+  // a limpeza de um não apague os dados de outro.
+  maxWorkers: 1,
   transform: {
     '^.+\\.ts$': 'ts-jest',
   },

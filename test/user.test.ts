@@ -1,4 +1,5 @@
 import { prisma } from '../src/database/prisma';
+import { resetDatabase } from './helpers/database';
 
 const ana = {
   name: 'Ana',
@@ -8,7 +9,7 @@ const ana = {
 
 describe('tabela users', () => {
   beforeEach(async () => {
-    await prisma.user.deleteMany();
+    await resetDatabase();
   });
 
   afterAll(async () => {

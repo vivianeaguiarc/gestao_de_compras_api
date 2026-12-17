@@ -63,7 +63,13 @@ describe('POST /auth/login', () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
-      user: { id: userId, name: 'Ana', email: 'ana@example.com', role: 'USER' },
+      user: {
+        id: userId,
+        name: 'Ana',
+        email: 'ana@example.com',
+        role: 'USER',
+        mustChangePassword: false,
+      },
     });
 
     const cookie = sessionCookie(response);

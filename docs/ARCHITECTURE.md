@@ -134,7 +134,10 @@ Para qualidade de código nos dois repositórios: ESLint, Prettier, `eslint-conf
 - Senhas com 12 a 128 caracteres, sem exigência de combinações de caracteres. Hash com Argon2id do próprio Node (`crypto.argon2`), com os parâmetros mínimos da OWASP (19 MiB, 2 passadas, paralelismo 1) e salt aleatório, guardado no formato PHC.
 - Usuário comum atua somente sobre seus próprios registros; Admin pode atuar sobre todos.
 - Permissão por papel com o middleware `requireRole`, depois do `authenticate`. A recusa responde 403 e é auditada como `ACCESS_DENIED`.
-- Gestão de usuários exclusiva do Admin: cadastrar, listar, desativar e reativar. A desativação encerra todas as sessões do usuário; o Admin principal não pode ser desativado. A senha inicial é definida pelo Admin, até existir o fluxo de troca e recuperação de senha.
+- Gestão de usuários exclusiva do Admin: cadastrar, listar, desativar e reativar. A desativação encerra todas as sessões do usuário; o Admin principal não pode ser desativado. A senha inicial é definida pelo Admin, e o usuário é obrigado a trocá-la no primeiro acesso.
+- Troca da própria senha em `POST /auth/change-password`: exige a senha atual, tem o mesmo limite de tentativas do login e encerra as outras sessões do usuário.
+- Enquanto `mustChangePassword` for verdadeiro, o usuário só acessa `/auth/me`, `/auth/change-password` e `/auth/logout`; as demais rotas respondem 403 `PASSWORD_CHANGE_REQUIRED`.
+- Até existir a recuperação por e-mail, o Admin redefine a senha de quem a esqueceu em `POST /users/:id/password`, o que encerra as sessões do usuário e exige nova troca.
 
 Os detalhes de renovação da sessão, CSRF, CORS e proteção contra abuso de login serão especificados durante a implementação de autenticação, sem enfraquecer as regras acima.
 

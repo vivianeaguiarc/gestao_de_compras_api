@@ -23,11 +23,14 @@ export const createAdminSchema = createUserSchema;
 
 export const userIdParamsSchema = z.object({ id: z.uuid() });
 
+export const resetPasswordSchema = z.object({ password: passwordSchema });
+
 export const publicUserSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   email: z.email(),
   role: z.enum(['ADMIN', 'USER']),
   isActive: z.boolean(),
+  mustChangePassword: z.boolean(),
   createdAt: z.iso.datetime(),
 });

@@ -11,6 +11,7 @@ export interface SessionUser {
   name: string;
   email: string;
   role: 'ADMIN' | 'USER';
+  mustChangePassword: boolean;
 }
 
 // O token tem 256 bits aleatórios: um hash rápido basta, porque é impossível
@@ -61,8 +62,11 @@ export async function validateSession(
     data: { lastActivityAt: new Date(now) },
   });
 
-  const { id, name, email, role } = session.user;
-  return { sessionId: session.id, user: { id, name, email, role } };
+  const { id, name, email, role, mustChangePassword } = session.user;
+  return {
+    sessionId: session.id,
+    user: { id, name, email, role, mustChangePassword },
+  };
 }
 
 export async function revokeSession(token: string): Promise<void> {

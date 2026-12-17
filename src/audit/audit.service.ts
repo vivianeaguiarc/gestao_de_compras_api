@@ -6,6 +6,8 @@ export const AUDIT_ACTIONS = [
   'USER_DEACTIVATED',
   'USER_REACTIVATED',
   'ACCESS_DENIED',
+  'PASSWORD_CHANGED',
+  'PASSWORD_RESET',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

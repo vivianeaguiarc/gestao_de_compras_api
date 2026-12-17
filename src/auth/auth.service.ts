@@ -33,7 +33,10 @@ export async function login(
   }
 
   const token = await createSession(user.id);
-  const { id, name, role } = user;
+  const { id, name, role, mustChangePassword } = user;
 
-  return { token, user: { id, name, email: user.email, role } };
+  return {
+    token,
+    user: { id, name, email: user.email, role, mustChangePassword },
+  };
 }

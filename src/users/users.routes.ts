@@ -10,6 +10,7 @@ import {
   deactivateUser,
   listUsers,
   reactivateUser,
+  resetPassword,
 } from './users.service';
 
 export const usersRouter = Router();
@@ -33,6 +34,11 @@ usersRouter.post('/', async (req, res) => {
 
 usersRouter.post('/:id/deactivate', async (req, res) => {
   const user = await deactivateUser(currentUser(req), userId(req));
+  res.status(200).json({ user });
+});
+
+usersRouter.post('/:id/password', async (req, res) => {
+  const user = await resetPassword(currentUser(req), userId(req), req.body);
   res.status(200).json({ user });
 });
 

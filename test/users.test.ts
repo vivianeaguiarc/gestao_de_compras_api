@@ -62,6 +62,7 @@ beforeEach(async () => {
     name: created.name,
     email: created.email,
     role: 'ADMIN',
+    mustChangePassword: false,
   };
   adminCookie = await loginCookie('admin@example.com');
 });

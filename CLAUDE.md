@@ -297,15 +297,15 @@ Não criar camadas abstratas apenas por padrão. Repository Pattern deve ser ado
 
 Decisão atual:
 
-- JWT em cookie `HttpOnly`;
+- token de sessão aleatório (32 bytes) em cookie `HttpOnly`, com o hash SHA-256 guardado no banco. O JWT foi descartado em 17/12/2026: como a sessão é consultada e atualizada no banco a cada requisição, por causa da inatividade e da revogação, ele não traria vantagem e exigiria uma chave secreta e a validação da assinatura;
 - cookie `Secure` em produção;
 - atributo `SameSite` definido conforme a arquitetura de domínios e o fluxo de autenticação;
 - sessão persistida no banco e validada pelo servidor;
 - logout revoga a sessão no servidor;
-- expiração por 7 minutos de inatividade;
+- expiração por 7 minutos de inatividade e limite absoluto de 8 horas;
 - sem Redis no MVP.
 
-Ainda precisam ser detalhados: renovação de sessão, proteção CSRF, configuração CORS, política de cookies e estratégia de rotação/expiração de tokens. Não assumir que JWT em cookie elimina a necessidade de proteção CSRF.
+Ainda precisam ser detalhados: proteção CSRF, configuração CORS e limite de tentativas de login. Não assumir que o cookie `SameSite=Strict` elimina a necessidade de proteção CSRF.
 
 ### Configuração
 
@@ -490,7 +490,7 @@ Seguir a sequência abaixo, ajustando-a ao estado real do repositório. Cada eta
 10. Implementar recuperação de senha quando o fluxo básico estiver estável.
 11. Testar acesso permitido e negado.
 
-**Objetivo:** entender autenticação, autorização, cookies, JWT, sessão, hash e controle de acesso.
+**Objetivo:** entender autenticação, autorização, cookies, sessão, hash e controle de acesso.
 
 ### Fase 4 — Fundação do frontend
 
@@ -596,7 +596,6 @@ Não inventar respostas para os itens abaixo. Investigar e discutir quando a eta
 - arredondamento e precisão de quantidades/preços;
 - conversões de unidade e apresentação de produtos;
 - auditoria para operações sem usuário autenticado;
-- renovação, rotação e revogação de sessão/JWT;
 - CORS, CSRF, domínios e atributos de cookie;
 - índices, paginação e limites de exportação;
 - prazo e fluxo de `PasswordResetToken`;
@@ -631,6 +630,7 @@ Não assuma que o histórico anterior corresponde ao ambiente atual. Se este arq
 - ESLint, Prettier, Husky, lint-staged, `git-commit-msg-linter`, Jest, Supertest e CI estão configurados.
 - A API se conecta ao PostgreSQL pelo Prisma 7.10.1. Existem as tabelas `users` e `audit_logs`; a auditoria é permanente (trigger que recusa `UPDATE` e `DELETE`) e é gravada pela função `recordAudit`, que oculta campos sensíveis e aceita transações; ainda não há rotas de usuários, autenticação nem outras funcionalidades de negócio.
 - Senhas usam Argon2id do próprio Node (`src/auth/password.ts`), com 12 a 128 caracteres. O Admin principal é criado com `npm run admin:create` (`src/users/create-admin.ts`), com auditoria.
+- Login, logout e `GET /auth/me` funcionam com sessões no banco (`src/auth/`). Ainda faltam CORS, CSRF, limite de tentativas de login e permissões por papel.
 - Os testes usam um banco próprio, com o final `_test`, criado automaticamente pelo `npm test`. Rodam um arquivo por vez e limpam as tabelas com `resetDatabase` (`TRUNCATE`), que se recusa a rodar fora do banco de testes.
 - Existe um padrão único de erros (`AppError` e middleware central) e o middleware `validateBody`, com mensagens do Zod em português. Os logs técnicos usam o Pino, com ocultação de senhas, cookies e `Authorization`, e um ID por requisição (`X-Request-Id`).
 - A documentação da API é servida em `/docs` (Swagger UI) e `/docs/openapi.json`, montada à mão em `src/docs/openapi.ts` com schemas gerados pelo Zod. Um teste exige que toda rota esteja documentada. O script de instalação do `@scarf/scarf`, dependência do Swagger UI que envia estatísticas de uso, está bloqueado; o validador externo do Swagger UI está desligado.

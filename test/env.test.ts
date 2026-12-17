@@ -7,6 +7,7 @@ describe('parseEnv', () => {
     expect(parseEnv({ PORT: '4000', DATABASE_URL })).toEqual({
       PORT: 4000,
       DATABASE_URL,
+      NODE_ENV: 'development',
       LOG_LEVEL: 'info',
     });
   });

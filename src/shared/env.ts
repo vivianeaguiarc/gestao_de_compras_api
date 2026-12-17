@@ -25,6 +25,12 @@ const envSchema = z.object({
     protocol: /^postgresql$/,
     error: 'deve ser um endereço iniciado por postgresql://',
   }),
+  NODE_ENV: z
+    .enum(
+      ['development', 'test', 'production'],
+      'deve ser development, test ou production',
+    )
+    .default('development'),
   LOG_LEVEL: z
     .enum(LOG_LEVELS, `deve ser um destes valores: ${LOG_LEVELS.join(', ')}`)
     .default('info'),

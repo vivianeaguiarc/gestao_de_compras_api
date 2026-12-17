@@ -64,7 +64,7 @@ Os comandos concretos do `lint-staged` devem respeitar as diferenças entre back
 
 - Implementar bootstrap controlado do Admin inicial.
 - Implementar login e logout.
-- Implementar JWT em cookie HttpOnly e persistência de sessão no banco.
+- Implementar token de sessão em cookie HttpOnly e persistência de sessão no banco.
 - Implementar expiração após sete minutos de inatividade e revogação.
 - Implementar middlewares de autenticação e autorização por perfil e propriedade do registro.
 - Implementar limite de quatro usuários comuns ativos com proteção contra concorrência.

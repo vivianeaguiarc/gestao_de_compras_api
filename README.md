@@ -14,6 +14,7 @@ Em desenvolvimento. A base técnica está pronta, e as funcionalidades de negóc
 - Banco PostgreSQL acessado pelo Prisma, com as tabelas de usuários e de auditoria
 - Padrão único de erros, validação de entrada e logs estruturados
 - Documentação interativa da API com Swagger
+- Login e logout com sessão em cookie, expirando após 7 minutos sem uso
 - Testes automatizados da API
 - Verificações de qualidade a cada commit e no CI
 
@@ -70,12 +71,13 @@ A documentação da API fica em <http://localhost:3000/docs>, e a descrição Op
 
 As configurações ficam no arquivo `.env`, criado a partir do `.env.example`.
 
-| Variável                                             | Padrão       | Função                                                                           |
-| ---------------------------------------------------- | ------------ | -------------------------------------------------------------------------------- |
-| `PORT`                                               | `3000`       | Porta em que a API recebe requisições                                            |
-| `DATABASE_URL`                                       | obrigatória  | Endereço do PostgreSQL usado pela API                                            |
-| `LOG_LEVEL`                                          | `info`       | Detalhe dos logs: `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent` |
-| `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD` | obrigatórias | Banco, usuário e senha criados pelo Docker Compose                               |
+| Variável                                             | Padrão        | Função                                                                                       |
+| ---------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------- |
+| `PORT`                                               | `3000`        | Porta em que a API recebe requisições                                                        |
+| `DATABASE_URL`                                       | obrigatória   | Endereço do PostgreSQL usado pela API                                                        |
+| `NODE_ENV`                                           | `development` | Ambiente: `development`, `test` ou `production`; em produção, o cookie de sessão exige HTTPS |
+| `LOG_LEVEL`                                          | `info`        | Detalhe dos logs: `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent`             |
+| `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD` | obrigatórias  | Banco, usuário e senha criados pelo Docker Compose                                           |
 
 Cada resposta traz o cabeçalho `X-Request-Id`, que identifica a requisição nos logs. Senhas, cookies e o cabeçalho `Authorization` aparecem como `[Redacted]`.
 

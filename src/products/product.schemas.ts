@@ -29,5 +29,6 @@ export const productSchema = z.object({
   presentation: z.string(),
   unitOfMeasure: z.enum(UnitOfMeasure),
   isActive: z.boolean(),
+  createdById: z.uuid(),
   createdAt: z.iso.datetime(),
 });

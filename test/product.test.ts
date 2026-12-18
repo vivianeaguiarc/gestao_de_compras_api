@@ -1,16 +1,22 @@
 import { prisma } from '../src/database/prisma';
 import { resetDatabase } from './helpers/database';
 
-const arroz = {
+const dados = {
   name: 'Arroz branco',
   brand: 'Marca X',
   presentation: 'Pacote 5 kg',
   unitOfMeasure: 'PCT',
 } as const;
 
+let arroz: typeof dados & { createdById: string };
+
 describe('tabela products', () => {
   beforeEach(async () => {
     await resetDatabase();
+    const { id } = await prisma.user.create({
+      data: { name: 'Ana', email: 'ana@example.com', passwordHash: 'hash' },
+    });
+    arroz = { ...dados, createdById: id };
   });
 
   afterAll(async () => {

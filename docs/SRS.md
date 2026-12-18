@@ -48,7 +48,8 @@ A aplicação será desenvolvida como um software convencional. Inteligência ar
 - Poderá corrigir, cancelar e reativar somente os próprios registros.
 - Poderá consultar os dados gerais do sistema.
 - Poderá associar itens de notas a produtos padronizados existentes.
-- Poderá solicitar ao Admin o cadastro de um produto ainda não existente.
+- Poderá cadastrar um produto padronizado ainda não existente.
+- Poderá corrigir, desativar, reativar e excluir os produtos que cadastrou.
 
 ### 3.3 Limite de usuários
 
@@ -106,7 +107,7 @@ A exclusão de usuários será lógica, por desativação:
 
 - O sistema manterá cadastro de produtos padronizados.
 - A associação entre itens importados e produtos padronizados será manual no MVP.
-- Quando não houver correspondência, o usuário poderá deixar o item pendente de associação ou solicitar cadastro ao Admin.
+- Quando não houver correspondência, o usuário poderá deixar o item pendente de associação ou cadastrar o produto.
 - O relatório de produtos mais comprados utilizará produtos padronizados.
 - A frequência de um produto será calculada pela quantidade de notas fiscais em que aparece, e não pela quantidade de unidades adquiridas.
 
@@ -150,12 +151,13 @@ A imagem, foto ou PDF original da nota fiscal não será armazenado no MVP.
 
 ### RN-010 — Cadastro de produtos
 
-- Somente Admin poderá cadastrar, editar, desativar e reativar produtos padronizados.
+- Todo usuário ativo poderá cadastrar produtos padronizados.
+- Usuários comuns poderão editar, desativar, reativar e excluir somente os produtos que cadastraram; o Admin, todos.
 - Todos os usuários ativos poderão consultar o catálogo.
 - O mesmo produto não poderá ser cadastrado duas vezes: a combinação de nome, marca e apresentação é única, sem diferenciar maiúsculas, inclusive entre produtos desativados.
 - Usuários comuns poderão associar itens de notas a produtos existentes.
-- Usuários comuns poderão solicitar ao Admin o cadastro de um produto.
-- Produtos já utilizados não poderão ser excluídos fisicamente.
+- Um produto nunca utilizado poderá ser excluído fisicamente, para corrigir um cadastro feito por engano. Os dados excluídos ficarão na auditoria.
+- Produtos já utilizados não poderão ser excluídos fisicamente, somente desativados.
 - A desativação deverá preservar o histórico.
 
 ### RN-011 — Prevenção de duplicidade de notas
@@ -335,7 +337,7 @@ Quando um produto ainda não estiver cadastrado:
 - O sistema importará e preservará a descrição original do item.
 - O usuário poderá associar o item a um produto padronizado existente.
 - Se não houver correspondência, poderá deixar o item pendente de associação.
-- O Admin poderá cadastrar o produto padronizado e realizar a associação posteriormente.
+- O produto padronizado poderá ser cadastrado e a associação, realizada posteriormente.
 - Enquanto estiver pendente, o item não participará dos relatórios de produtos mais comprados nem das comparações de preços.
 
 ### RN-029 — Despesas adicionais

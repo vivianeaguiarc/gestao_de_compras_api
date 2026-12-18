@@ -139,7 +139,7 @@ Para qualidade de código nos dois repositórios: ESLint, Prettier, `eslint-conf
 - Troca da própria senha em `POST /auth/change-password`: exige a senha atual, tem o mesmo limite de tentativas do login e encerra as outras sessões do usuário.
 - Enquanto `mustChangePassword` for verdadeiro, o usuário só acessa `/auth/me`, `/auth/change-password` e `/auth/logout`; as demais rotas respondem 403 `PASSWORD_CHANGE_REQUIRED`.
 - Até existir a recuperação por e-mail, o Admin redefine a senha de quem a esqueceu em `POST /users/:id/password`, o que encerra as sessões do usuário e exige nova troca.
-- Catálogo de produtos (`/products`): todo usuário ativo consulta; só o Admin cadastra, edita, desativa e reativa, com auditoria.
+- Catálogo de produtos (`/products`): todo usuário ativo consulta e cadastra; edição, desativação, reativação e exclusão são de quem cadastrou (`createdById`) ou do Admin, com auditoria. A regra fica no serviço, porque depende do autor do produto.
 
 Os detalhes de renovação da sessão, CSRF, CORS e proteção contra abuso de login serão especificados durante a implementação de autenticação, sem enfraquecer as regras acima.
 

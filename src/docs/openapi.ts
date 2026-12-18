@@ -41,6 +41,13 @@ const adminOnly = {
   '403': { $ref: '#/components/responses/Forbidden' },
 };
 
+const ownerOrAdmin = {
+  '401': { $ref: '#/components/responses/Unauthenticated' },
+  '403': errorResponse(
+    'O usuário comum só altera os produtos que cadastrou, ou a senha precisa ser trocada antes.',
+  ),
+};
+
 const idParameter = {
   name: 'id',
   in: 'path',
@@ -82,7 +89,7 @@ function productAction(summary: string, description: string) {
           content: jsonContent('ProductResponse'),
         },
         '400': errorResponse('Identificador inválido.'),
-        ...adminOnly,
+        ...ownerOrAdmin,
         '404': errorResponse('Produto não encontrado.'),
         '409': errorResponse('O produto já está nessa situação.'),
       },
@@ -251,9 +258,9 @@ export const openApiDocument = {
       },
       post: {
         tags: ['Produtos'],
-        summary: 'Cadastra um produto (somente Admin)',
+        summary: 'Cadastra um produto',
         description:
-          'Cada embalagem é um produto separado. Nome, marca e apresentação não podem se repetir, sem diferenciar maiúsculas.',
+          'Disponível para todo usuário ativo. Cada embalagem é um produto separado. Nome, marca e apresentação não podem se repetir, sem diferenciar maiúsculas.',
         requestBody: { required: true, content: jsonContent('ProductRequest') },
         responses: {
           '201': {
@@ -261,7 +268,8 @@ export const openApiDocument = {
             content: jsonContent('ProductResponse'),
           },
           '400': errorResponse('Dados inválidos.'),
-          ...adminOnly,
+          '401': { $ref: '#/components/responses/Unauthenticated' },
+          '403': errorResponse('A senha precisa ser trocada antes.'),
           '409': errorResponse('Produto já cadastrado.'),
         },
       },
@@ -269,7 +277,7 @@ export const openApiDocument = {
     '/products/{id}': {
       put: {
         tags: ['Produtos'],
-        summary: 'Edita um produto (somente Admin)',
+        summary: 'Edita um produto (autor do cadastro ou Admin)',
         description: 'Recebe o produto completo. Sem `brand`, fica sem marca.',
         parameters: [idParameter],
         requestBody: { required: true, content: jsonContent('ProductRequest') },
@@ -279,18 +287,31 @@ export const openApiDocument = {
             content: jsonContent('ProductResponse'),
           },
           '400': errorResponse('Dados ou identificador inválidos.'),
-          ...adminOnly,
+          ...ownerOrAdmin,
           '404': errorResponse('Produto não encontrado.'),
           '409': errorResponse('Já existe outro produto igual.'),
         },
       },
+      delete: {
+        tags: ['Produtos'],
+        summary: 'Exclui um produto (autor do cadastro ou Admin)',
+        description:
+          'Para cadastros feitos por engano. A exclusão não pode ser desfeita; os dados ficam só na auditoria. Para um produto que deixou de ser usado, prefira desativar.',
+        parameters: [idParameter],
+        responses: {
+          '204': { description: 'Produto excluído.' },
+          '400': errorResponse('Identificador inválido.'),
+          ...ownerOrAdmin,
+          '404': errorResponse('Produto não encontrado.'),
+        },
+      },
     },
     '/products/{id}/deactivate': productAction(
-      'Desativa um produto (somente Admin)',
+      'Desativa um produto (autor do cadastro ou Admin)',
       'O histórico é preservado.',
     ),
     '/products/{id}/reactivate': productAction(
-      'Reativa um produto (somente Admin)',
+      'Reativa um produto (autor do cadastro ou Admin)',
       'O produto volta a ficar disponível no catálogo.',
     ),
     '/health': {

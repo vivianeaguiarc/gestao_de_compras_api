@@ -16,7 +16,7 @@ Em desenvolvimento. A base técnica está pronta, e as funcionalidades de negóc
 - Documentação interativa da API com Swagger
 - Login e logout com sessão em cookie, expirando após 7 minutos sem uso
 - Gestão de usuários pelo Admin, com limite de 4 usuários comuns ativos
-- Catálogo de produtos, com consulta para todos e alteração só pelo Admin
+- Catálogo de produtos, com consulta e cadastro para todos e alteração por quem cadastrou ou pelo Admin
 - Troca de senha, obrigatória no primeiro acesso, e redefinição pelo Admin
 - Testes automatizados da API
 - Verificações de qualidade a cada commit e no CI

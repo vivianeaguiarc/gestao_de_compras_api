@@ -12,6 +12,7 @@ export const AUDIT_ACTIONS = [
   'PRODUCT_UPDATED',
   'PRODUCT_DEACTIVATED',
   'PRODUCT_REACTIVATED',
+  'PRODUCT_DELETED',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

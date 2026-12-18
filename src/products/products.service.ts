@@ -1,4 +1,5 @@
 import { recordAudit } from '../audit/audit.service';
+import { requireOwnerOrAdmin } from '../auth/require-owner';
 import type { SessionUser } from '../auth/session';
 import { prisma } from '../database/prisma';
 import { AppError } from '../shared/errors/app-error';
@@ -45,7 +46,7 @@ function parseProduct(input: unknown) {
   return { ...data, brand: data.brand || null };
 }
 
-async function findProductOrThrow(id: string) {
+async function findChangeableProduct(user: SessionUser, id: string) {
   const product = await prisma.product.findUnique({
     where: { id },
     select: publicFields,
@@ -55,28 +56,11 @@ async function findProductOrThrow(id: string) {
     throw productNotFound();
   }
 
-  return product;
-}
-
-// O usuário comum só altera os produtos que cadastrou; o Admin, todos
-// (RN-010). A recusa é auditada, como em requireRole.
-async function findChangeableProduct(user: SessionUser, id: string) {
-  const product = await findProductOrThrow(id);
-
-  if (user.role !== 'ADMIN' && product.createdById !== user.id) {
-    await recordAudit(prisma, {
-      action: 'ACCESS_DENIED',
-      userId: user.id,
-      entityType: 'Product',
-      entityId: id,
-    });
-
-    throw new AppError(
-      403,
-      'FORBIDDEN',
-      'Você só pode alterar os produtos que cadastrou.',
-    );
-  }
+  await requireOwnerOrAdmin(
+    user,
+    { entityType: 'Product', entityId: id, createdById: product.createdById },
+    'Você só pode alterar os produtos que cadastrou.',
+  );
 
   return product;
 }

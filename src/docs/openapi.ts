@@ -6,6 +6,11 @@ import {
   sessionUserSchema,
 } from '../auth/auth.schemas';
 import { productInputSchema, productSchema } from '../products/product.schemas';
+import {
+  purchaseInputSchema,
+  purchaseSchema,
+  purchaseSummarySchema,
+} from '../purchases/purchase.schemas';
 import { errorResponseSchema } from '../shared/errors/error-response';
 import {
   supermarketInputSchema,
@@ -47,6 +52,14 @@ const supermarketListResponseSchema = z.object({
   supermarkets: z.array(supermarketSchema),
 });
 
+const purchaseResponseSchema = z.object({ purchase: purchaseSchema });
+const purchaseListResponseSchema = z.object({
+  purchases: z.array(purchaseSummarySchema),
+  page: z.int(),
+  pageSize: z.int(),
+  total: z.int(),
+});
+
 const adminOnly = {
   '401': { $ref: '#/components/responses/Unauthenticated' },
   '403': { $ref: '#/components/responses/Forbidden' },
@@ -55,7 +68,7 @@ const adminOnly = {
 const ownerOrAdmin = (records: string) => ({
   '401': { $ref: '#/components/responses/Unauthenticated' },
   '403': errorResponse(
-    `O usuário comum só altera os ${records} que cadastrou, ou a senha precisa ser trocada antes.`,
+    `O usuário comum só altera ${records} que cadastrou, ou a senha precisa ser trocada antes.`,
   ),
 });
 
@@ -100,7 +113,7 @@ function productAction(summary: string, description: string) {
           content: jsonContent('ProductResponse'),
         },
         '400': errorResponse('Identificador inválido.'),
-        ...ownerOrAdmin('produtos'),
+        ...ownerOrAdmin('os produtos'),
         '404': errorResponse('Produto não encontrado.'),
         '409': errorResponse('O produto já está nessa situação.'),
       },
@@ -121,9 +134,30 @@ function supermarketAction(summary: string, description: string) {
           content: jsonContent('SupermarketResponse'),
         },
         '400': errorResponse('Identificador inválido.'),
-        ...ownerOrAdmin('supermercados'),
+        ...ownerOrAdmin('os supermercados'),
         '404': errorResponse('Supermercado não encontrado.'),
         '409': errorResponse('O supermercado já está nessa situação.'),
+      },
+    },
+  };
+}
+
+function purchaseAction(summary: string, description: string) {
+  return {
+    post: {
+      tags: ['Compras'],
+      summary,
+      description,
+      parameters: [idParameter],
+      responses: {
+        '200': {
+          description: 'Compra atualizada.',
+          content: jsonContent('PurchaseResponse'),
+        },
+        '400': errorResponse('Identificador inválido.'),
+        ...ownerOrAdmin('as compras'),
+        '404': errorResponse('Compra não encontrada.'),
+        '409': errorResponse('A compra já está nessa situação.'),
       },
     },
   };
@@ -324,7 +358,7 @@ export const openApiDocument = {
             content: jsonContent('ProductResponse'),
           },
           '400': errorResponse('Dados ou identificador inválidos.'),
-          ...ownerOrAdmin('produtos'),
+          ...ownerOrAdmin('os produtos'),
           '404': errorResponse('Produto não encontrado.'),
           '409': errorResponse('Já existe outro produto igual.'),
         },
@@ -338,8 +372,9 @@ export const openApiDocument = {
         responses: {
           '204': { description: 'Produto excluído.' },
           '400': errorResponse('Identificador inválido.'),
-          ...ownerOrAdmin('produtos'),
+          ...ownerOrAdmin('os produtos'),
           '404': errorResponse('Produto não encontrado.'),
+          '409': errorResponse('Produto já usado em compras.'),
         },
       },
     },
@@ -404,7 +439,7 @@ export const openApiDocument = {
             content: jsonContent('SupermarketResponse'),
           },
           '400': errorResponse('Dados ou identificador inválidos.'),
-          ...ownerOrAdmin('supermercados'),
+          ...ownerOrAdmin('os supermercados'),
           '404': errorResponse('Supermercado não encontrado.'),
           '409': errorResponse(
             'Já existe outro supermercado com este CNPJ ou, sem CNPJ, com este nome.',
@@ -420,8 +455,9 @@ export const openApiDocument = {
         responses: {
           '204': { description: 'Supermercado excluído.' },
           '400': errorResponse('Identificador inválido.'),
-          ...ownerOrAdmin('supermercados'),
+          ...ownerOrAdmin('os supermercados'),
           '404': errorResponse('Supermercado não encontrado.'),
+          '409': errorResponse('Supermercado já usado em compras.'),
         },
       },
     },
@@ -432,6 +468,115 @@ export const openApiDocument = {
     '/supermarkets/{id}/reactivate': supermarketAction(
       'Reativa um supermercado (autor do cadastro ou Admin)',
       'O supermercado volta a ficar disponível.',
+    ),
+    '/purchases': {
+      get: {
+        tags: ['Compras'],
+        summary: 'Lista as compras de todos os usuários',
+        description:
+          'Das mais recentes para as mais antigas, 20 por página. Sem `from` e `to`, traz todo o histórico. `itemCount` igual a zero indica uma compra sem itens.',
+        parameters: [
+          {
+            name: 'from',
+            in: 'query',
+            description: 'Primeiro dia do período (AAAA-MM-DD).',
+            schema: { type: 'string', format: 'date' },
+          },
+          {
+            name: 'to',
+            in: 'query',
+            description: 'Último dia do período, incluído.',
+            schema: { type: 'string', format: 'date' },
+          },
+          {
+            name: 'status',
+            in: 'query',
+            description: 'Sem este filtro, traz ativas e canceladas.',
+            schema: { type: 'string', enum: ['ACTIVE', 'CANCELED'] },
+          },
+          {
+            name: 'page',
+            in: 'query',
+            schema: { type: 'integer', minimum: 1, default: 1 },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'Uma página de compras.',
+            content: jsonContent('PurchaseListResponse'),
+          },
+          '400': errorResponse('Filtro inválido.'),
+          '401': { $ref: '#/components/responses/Unauthenticated' },
+          '403': errorResponse('A senha precisa ser trocada antes.'),
+        },
+      },
+      post: {
+        tags: ['Compras'],
+        summary: 'Registra uma compra',
+        description:
+          'Só data, supermercado e total são obrigatórios. Valores e quantidades são textos com ponto decimal, para não perder centavos. Divergências entre itens, pagamentos e total não impedem o registro: voltam em `warnings`. Item sem `productId` precisa de `originalDescription` e `unitOfMeasure`.',
+        requestBody: {
+          required: true,
+          content: jsonContent('PurchaseRequest'),
+        },
+        responses: {
+          '201': {
+            description: 'Compra registrada.',
+            content: jsonContent('PurchaseResponse'),
+          },
+          '400': errorResponse(
+            'Dados inválidos, ou supermercado ou produto inexistente ou desativado.',
+          ),
+          '401': { $ref: '#/components/responses/Unauthenticated' },
+          '403': errorResponse('A senha precisa ser trocada antes.'),
+        },
+      },
+    },
+    '/purchases/{id}': {
+      get: {
+        tags: ['Compras'],
+        summary: 'Mostra uma compra com itens, pagamentos e avisos',
+        parameters: [idParameter],
+        responses: {
+          '200': {
+            description: 'Compra encontrada.',
+            content: jsonContent('PurchaseResponse'),
+          },
+          '400': errorResponse('Identificador inválido.'),
+          '401': { $ref: '#/components/responses/Unauthenticated' },
+          '403': errorResponse('A senha precisa ser trocada antes.'),
+          '404': errorResponse('Compra não encontrada.'),
+        },
+      },
+      put: {
+        tags: ['Compras'],
+        summary: 'Edita uma compra (quem registrou ou Admin)',
+        description:
+          'Recebe a compra completa: os itens e pagamentos enviados substituem os anteriores. Aceita supermercado e produtos desativados que já estavam na compra.',
+        parameters: [idParameter],
+        requestBody: {
+          required: true,
+          content: jsonContent('PurchaseRequest'),
+        },
+        responses: {
+          '200': {
+            description: 'Compra atualizada.',
+            content: jsonContent('PurchaseResponse'),
+          },
+          '400': errorResponse('Dados ou identificador inválidos.'),
+          ...ownerOrAdmin('as compras'),
+          '404': errorResponse('Compra não encontrada.'),
+          '409': errorResponse('Compra cancelada: reative antes de editar.'),
+        },
+      },
+    },
+    '/purchases/{id}/cancel': purchaseAction(
+      'Cancela uma compra (quem registrou ou Admin)',
+      'A compra não é apagada: sai dos totais e pode ser reativada.',
+    ),
+    '/purchases/{id}/reactivate': purchaseAction(
+      'Reativa uma compra (quem registrou ou Admin)',
+      'A compra volta a entrar nos totais.',
     ),
     '/health': {
       get: {
@@ -474,6 +619,9 @@ export const openApiDocument = {
       SupermarketRequest: toSchema(supermarketInputSchema),
       SupermarketResponse: toSchema(supermarketResponseSchema),
       SupermarketListResponse: toSchema(supermarketListResponseSchema),
+      PurchaseRequest: toSchema(purchaseInputSchema),
+      PurchaseResponse: toSchema(purchaseResponseSchema),
+      PurchaseListResponse: toSchema(purchaseListResponseSchema),
       ErrorResponse: toSchema(errorResponseSchema),
     },
   },

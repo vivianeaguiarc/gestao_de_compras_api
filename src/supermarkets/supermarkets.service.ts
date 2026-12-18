@@ -42,6 +42,15 @@ function translateDatabaseError(
     return supermarketNotFound();
   }
 
+  // Há compras com este registro: a chave estrangeira recusou a exclusão.
+  if (code === 'P2003') {
+    return new AppError(
+      409,
+      'SUPERMARKET_IN_USE',
+      'Este supermercado já tem compras registradas e não pode ser excluído. Você pode desativá-lo.',
+    );
+  }
+
   return code === 'P2002' ? alreadyExists(cnpj) : error;
 }
 
@@ -139,7 +148,7 @@ export async function updateSupermarket(
 
 // Exclui de vez um supermercado cadastrado por engano. Os dados ficam na
 // auditoria. Supermercado já usado em compras não pode ser excluído (RN-027):
-// a chave estrangeira da compra, na Fase 6, deve recusar a exclusão.
+// a chave estrangeira da compra recusa a exclusão.
 export async function deleteSupermarket(user: SessionUser, id: string) {
   const supermarket = await findChangeableSupermarket(user, id);
 

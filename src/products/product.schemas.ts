@@ -1,22 +1,14 @@
 import { z } from 'zod';
 
 import { UnitOfMeasure } from '../generated/prisma/enums';
-
-// Remove espaços nas pontas e repetidos, para que "Arroz  branco" e
-// "Arroz branco" não virem dois produtos.
-const text = (max: number) =>
-  z
-    .string()
-    .trim()
-    .overwrite((value) => value.replace(/\s+/g, ' '))
-    .max(max);
+import { cleanText } from '../shared/validation';
 
 // Usado no cadastro e na edição, que recebe o produto completo.
 export const productInputSchema = z.object({
-  name: text(120).min(1),
+  name: cleanText(120).min(1),
   // Opcional: ausente, null ou vazio significam "sem marca".
-  brand: text(80).nullish(),
-  presentation: text(80).min(1),
+  brand: cleanText(80).nullish(),
+  presentation: cleanText(80).min(1),
   unitOfMeasure: z.enum(UnitOfMeasure),
 });
 

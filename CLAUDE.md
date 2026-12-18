@@ -75,7 +75,7 @@ O sistema terá um único ambiente compartilhado, sem multi-tenancy.
 
 ### Exclusão e reativação
 
-Não realizar exclusão física de registros de negócio, com uma exceção: produtos nunca utilizados podem ser excluídos (RN-010 do `SRS.md`). Nos demais casos, usar desativação/cancelamento lógico e permitir reativação conforme permissão:
+Não realizar exclusão física de registros de negócio, com uma exceção: produtos e supermercados nunca utilizados podem ser excluídos (RN-010 e RN-027 do `SRS.md`). Nos demais casos, usar desativação/cancelamento lógico e permitir reativação conforme permissão:
 
 - usuário comum: apenas seus próprios registros;
 - Admin: registros de qualquer usuário.
@@ -343,7 +343,7 @@ Decisões:
 - persistir timestamps técnicos em UTC e exibir no fuso `America/Sao_Paulo`;
 - JSON para dados fiscais quando houver justificativa;
 - chaves estrangeiras, unicidade e índices definidos com base nas consultas e regras reais;
-- sem exclusão física de registros de negócio, exceto produtos nunca utilizados.
+- sem exclusão física de registros de negócio, exceto produtos e supermercados nunca utilizados.
 
 Não criar o schema Prisma completo sem revisar os documentos de requisitos e resolver ambiguidades importantes. Ao propor modelos, explicar cardinalidade, restrições, índices, tipos e impactos.
 
@@ -622,16 +622,17 @@ O estado real é sempre o que for encontrado no ambiente, não o que estiver des
 
 Não assuma que o histórico anterior corresponde ao ambiente atual. Se este arquivo divergir do que foi encontrado, informe a diferença e siga o estado real.
 
-### Retrato de 17/12/2026
+### Retrato de 18/12/2026
 
 - O projeto foi reiniciado do zero em outro ambiente.
 - A estrutura mínima com Express e TypeScript existe, com a rota `GET /health` e testes.
 - ESLint, Prettier, Husky, lint-staged, `git-commit-msg-linter`, Jest, Supertest e CI estão configurados.
-- A API se conecta ao PostgreSQL pelo Prisma 7.10.1. Existem as tabelas `users`, `audit_logs`, `sessions` e `products`; a auditoria é permanente (trigger que recusa `UPDATE` e `DELETE`) e é gravada pela função `recordAudit`, que oculta campos sensíveis e aceita transações.
+- A API se conecta ao PostgreSQL pelo Prisma 7.10.1. Existem as tabelas `users`, `audit_logs`, `sessions`, `products` e `supermarkets`; a auditoria é permanente (trigger que recusa `UPDATE` e `DELETE`) e é gravada pela função `recordAudit`, que oculta campos sensíveis e aceita transações.
 - Senhas usam Argon2id do próprio Node (`src/auth/password.ts`), com 12 a 128 caracteres. O Admin principal é criado com `npm run admin:create` (`src/users/create-admin.ts`), com auditoria. Se o Admin esquecer a senha, `npm run admin:reset-password` define uma nova pelo terminal, revoga as sessões dele e registra na auditoria.
 - Login, logout e `GET /auth/me` funcionam com sessões no banco (`src/auth/`). CORS, proteção CSRF e limite de tentativas de login estão ativos.
 - Gestão de usuários pelo Admin (`/users`: cadastrar, listar, desativar e reativar), com `requireRole`, auditoria e limite de 4 usuários comuns ativos garantido por trigger com trava no banco. A senha inicial é definida pelo Admin e precisa ser trocada no primeiro acesso (`mustChangePassword`). Existem a troca da própria senha (`/auth/change-password`) e a redefinição pelo Admin (`/users/:id/password`); falta a recuperação de senha por e-mail, que depende da escolha do provedor.
-- Catálogo de produtos (`src/products/`, rotas `/products`: listar, cadastrar, editar, desativar, reativar e excluir), com consulta e cadastro para todo usuário ativo e alteração por quem cadastrou (`createdById`) ou pelo Admin. O índice único `products_identity_key` (nome, marca e apresentação, sem diferenciar maiúsculas) existe só na migration, porque o Prisma não o descreve. Na Fase 6, a FK de `PurchaseItem` para o produto deve ser `RESTRICT`, e a recusa, traduzida para um erro 409 em `deleteProduct`. Falta o cadastro de supermercados para concluir a Fase 5 na API.
+- Catálogo de produtos (`src/products/`, rotas `/products`: listar, cadastrar, editar, desativar, reativar e excluir), com consulta e cadastro para todo usuário ativo e alteração por quem cadastrou (`createdById`) ou pelo Admin. O índice único `products_identity_key` (nome, marca e apresentação, sem diferenciar maiúsculas) existe só na migration, porque o Prisma não o descreve. Na Fase 6, a FK de `PurchaseItem` para o produto deve ser `RESTRICT`, e a recusa, traduzida para um erro 409 em `deleteProduct`.
+- Supermercados (`src/supermarkets/`, rotas `/supermarkets`): mesmas operações e permissões dos produtos (`requireOwnerOrAdmin`, em `src/auth/require-owner.ts`). O CNPJ é opcional, aceita o formato alfanumérico e é guardado sem pontuação (`cnpj.ts`). Sem CNPJ, o nome é único por um índice parcial que existe só na migration. Na Fase 6, a FK de `Purchase` para o supermercado também deve ser `RESTRICT`, com a recusa traduzida para um erro 409 em `deleteSupermarket`. A Fase 5 está concluída na API.
 - Os testes usam um banco próprio, com o final `_test`, criado automaticamente pelo `npm test`. Rodam um arquivo por vez e limpam as tabelas com `resetDatabase` (`TRUNCATE`), que se recusa a rodar fora do banco de testes.
 - Existe um padrão único de erros (`AppError` e middleware central) e o middleware `validateBody`, com mensagens do Zod em português. Os logs técnicos usam o Pino, com ocultação de senhas, cookies e `Authorization`, e um ID por requisição (`X-Request-Id`).
 - A documentação da API é servida em `/docs` (Swagger UI) e `/docs/openapi.json`, montada à mão em `src/docs/openapi.ts` com schemas gerados pelo Zod. Um teste exige que toda rota esteja documentada. O script de instalação do `@scarf/scarf`, dependência do Swagger UI que envia estatísticas de uso, está bloqueado; o validador externo do Swagger UI está desligado.

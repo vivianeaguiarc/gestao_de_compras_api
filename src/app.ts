@@ -10,6 +10,7 @@ import {
 import { cors } from './shared/middlewares/cors';
 import { requestLogger } from './shared/middlewares/request-logger';
 import { verifyOrigin } from './shared/middlewares/verify-origin';
+import { supermarketsRouter } from './supermarkets/supermarkets.routes';
 import { usersRouter } from './users/users.routes';
 
 export const app = express();
@@ -28,6 +29,7 @@ app.get('/health', (_req, res) => {
 app.use('/auth', authRouter);
 app.use('/users', usersRouter);
 app.use('/products', productsRouter);
+app.use('/supermarkets', supermarketsRouter);
 app.use('/docs', docsRouter);
 
 // Devem ficar depois de todas as rotas.

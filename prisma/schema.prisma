@@ -29,9 +29,10 @@ model User {
   createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  auditLogs AuditLog[]
-  sessions  Session[]
-  products  Product[]
+  auditLogs    AuditLog[]
+  sessions     Session[]
+  products     Product[]
+  supermarkets Supermarket[]
 
   @@map("users")
 }
@@ -100,4 +101,22 @@ model Product {
   createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@map("products")
+}
+
+// Supermercado onde as compras são feitas (RN-027). A migration também garante
+// o formato do CNPJ e, para quem não tem CNPJ, que o nome não se repita.
+model Supermarket {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  name        String   @db.VarChar(120)
+  // Sem pontuação e em maiúsculas. Cada filial tem o próprio CNPJ.
+  cnpj        String?  @unique @db.VarChar(14)
+  isActive    Boolean  @default(true) @map("is_active")
+  // Quem cadastrou. O usuário comum só altera os próprios supermercados.
+  createdById String   @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("supermarkets")
 }

@@ -98,12 +98,14 @@ Campos conceituais:
 - `presentation`: apresentação/embalagem em texto livre, com até 80 caracteres (por exemplo, "Pacote 5 kg").
 - `unitOfMeasure`: enum `UnitOfMeasure` (`UN`, `KG`, `G`, `L`, `ML`, `PCT`, `DZ`).
 - `isActive`: estado de cadastro.
+- `createdById`: FK obrigatória para `User`, com quem cadastrou.
 - `createdAt`, `updatedAt`.
 
 Regras:
 - Nome, marca e apresentação não se repetem, sem diferenciar maiúsculas: índice único `products_identity_key`, criado na migration, que também vale para produtos sem marca e desativados.
 - Associação de itens fiscais a produtos será manual no MVP.
 - Desativar não apaga referências históricas.
+- Excluir só é permitido para produto nunca utilizado. A FK `PurchaseItem.productId` deve usar `ON DELETE RESTRICT`, para o banco recusar a exclusão de um produto com histórico.
 - Comparação de preços somente entre produtos com apresentação compatível e preço unitário comparável.
 
 ### 2.5 Supermarket
@@ -251,6 +253,7 @@ Regras:
 ```mermaid
 erDiagram
     USER ||--o{ PURCHASE : creates
+    USER ||--o{ PRODUCT : creates
     USER ||--o{ PIX_TRANSACTION : creates
     USER ||--o{ SESSION : owns
     USER ||--o{ PASSWORD_RESET_TOKEN : receives

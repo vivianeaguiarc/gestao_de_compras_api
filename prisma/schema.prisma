@@ -31,6 +31,7 @@ model User {
 
   auditLogs AuditLog[]
   sessions  Session[]
+  products  Product[]
 
   @@map("users")
 }
@@ -91,8 +92,12 @@ model Product {
   presentation  String        @db.VarChar(80)
   unitOfMeasure UnitOfMeasure @map("unit_of_measure")
   isActive      Boolean       @default(true) @map("is_active")
+  // Quem cadastrou. O usuário comum só altera os próprios produtos (RN-010).
+  createdById   String        @map("created_by_id") @db.Uuid
   createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@map("products")
 }

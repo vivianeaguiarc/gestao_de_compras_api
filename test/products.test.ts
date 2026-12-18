@@ -24,6 +24,7 @@ interface ProductBody {
 }
 
 let adminId: string;
+let userId: string;
 let adminCookie: string;
 let userCookie: string;
 let passwordHash: string;
@@ -42,6 +43,12 @@ const errorCode = (body: unknown) => (body as ErrorBody).error.code;
 const createAs = (cookie: string, data: object) =>
   request(app).post('/products').set('Cookie', cookie).send(data);
 
+// Cria um produto direto no banco, sem passar pela API.
+const seedProduct = (overrides: object = {}) =>
+  prisma.product.create({
+    data: { ...arroz, createdById: adminId, ...overrides },
+  });
+
 beforeAll(async () => {
   passwordHash = await hashPassword(PASSWORD);
 });
@@ -56,10 +63,11 @@ beforeEach(async () => {
       role: 'ADMIN',
     },
   });
-  await prisma.user.create({
+  const user = await prisma.user.create({
     data: { name: 'Bia', email: 'bia@example.com', passwordHash },
   });
   adminId = admin.id;
+  userId = user.id;
   adminCookie = await loginCookie('admin@example.com');
   userCookie = await loginCookie('bia@example.com');
 });
@@ -70,8 +78,8 @@ afterAll(async () => {
 
 describe('GET /products', () => {
   it('lista para o usuário comum, em ordem de nome, com os desativados', async () => {
-    await prisma.product.create({ data: { ...arroz, isActive: false } });
-    await prisma.product.create({ data: { ...arroz, name: 'Açúcar' } });
+    await seedProduct({ isActive: false });
+    await seedProduct({ name: 'Açúcar' });
 
     const response = await request(app)
       .get('/products')
@@ -114,6 +122,24 @@ describe('POST /products', () => {
       entityId: (response.body as ProductBody).product.id,
       newValues: arroz,
     });
+  });
+
+  it('permite o cadastro pelo usuário comum, com o nome dele na auditoria', async () => {
+    const response = await createAs(userCookie, arroz);
+
+    expect(response.status).toBe(201);
+    expect(
+      await prisma.auditLog.findFirstOrThrow({
+        where: { action: 'PRODUCT_CREATED' },
+      }),
+    ).toMatchObject({ userId });
+  });
+
+  it('sem sessão, recusa com 401', async () => {
+    const response = await request(app).post('/products').send(arroz);
+
+    expect(response.status).toBe(401);
+    expect(await prisma.product.count()).toBe(0);
   });
 
   it.each([undefined, null, '', '  '])(
@@ -164,7 +190,7 @@ describe('POST /products', () => {
 
 describe('PUT /products/:id', () => {
   it('edita e audita os valores anteriores e novos', async () => {
-    const { id } = await prisma.product.create({ data: arroz });
+    const { id } = await seedProduct();
     const changed = { ...arroz, brand: null, presentation: 'Pacote 1 kg' };
 
     const response = await request(app)
@@ -186,10 +212,8 @@ describe('PUT /products/:id', () => {
   });
 
   it('recusa a edição que repete outro produto, sem auditar', async () => {
-    await prisma.product.create({ data: arroz });
-    const { id } = await prisma.product.create({
-      data: { ...arroz, brand: 'Marca Y' },
-    });
+    await seedProduct();
+    const { id } = await seedProduct({ brand: 'Marca Y' });
 
     const response = await request(app)
       .put(`/products/${id}`)
@@ -211,9 +235,7 @@ describe('desativação e reativação', () => {
   ])(
     '%s muda a situação, audita e recusa repetir',
     async (action, isActive, auditAction, repeatedCode) => {
-      const { id } = await prisma.product.create({
-        data: { ...arroz, isActive },
-      });
+      const { id } = await seedProduct({ isActive });
       const send = () =>
         request(app)
           .post(`/products/${id}/${action}`)
@@ -240,29 +262,100 @@ describe('desativação e reativação', () => {
   );
 });
 
-describe('rotas de alteração', () => {
+describe('DELETE /products/:id', () => {
+  const remove = (id: string) =>
+    request(app).delete(`/products/${id}`).set('Cookie', adminCookie);
+
+  it('exclui, guarda os dados na auditoria e libera o nome', async () => {
+    const { id } = await seedProduct();
+
+    const response = await remove(id);
+
+    expect(response.status).toBe(204);
+    expect(await prisma.product.count()).toBe(0);
+    expect(
+      await prisma.auditLog.findFirstOrThrow({
+        where: { action: 'PRODUCT_DELETED' },
+      }),
+    ).toMatchObject({ userId: adminId, entityId: id, oldValues: arroz });
+    expect((await createAs(adminCookie, arroz)).status).toBe(201);
+  });
+
+  it('com duas exclusões simultâneas, audita só uma', async () => {
+    const { id } = await seedProduct();
+
+    const responses = await Promise.all([remove(id), remove(id)]);
+
+    expect(responses.map((r) => r.status).sort()).toEqual([204, 404]);
+    expect(
+      await prisma.auditLog.count({ where: { action: 'PRODUCT_DELETED' } }),
+    ).toBe(1);
+  });
+});
+
+describe('permissão para alterar', () => {
   const routes = [
-    ['post', (_id: string) => '/products'],
     ['put', (id: string) => `/products/${id}`],
+    ['delete', (id: string) => `/products/${id}`],
     ['post', (id: string) => `/products/${id}/deactivate`],
     ['post', (id: string) => `/products/${id}/reactivate`],
   ] as const;
 
-  it.each(routes)('%s %s: usuário comum recebe 403', async (method, path) => {
-    const { id } = await prisma.product.create({ data: arroz });
+  it.each(routes)(
+    '%s %s: usuário comum altera o próprio produto',
+    async (method, path) => {
+      const { id } = await seedProduct({
+        createdById: userId,
+        isActive: !path('').endsWith('/reactivate'),
+      });
+
+      const response = await request(app)
+        [method](path(id))
+        .set('Cookie', userCookie)
+        .send({ ...arroz, name: 'Outro' });
+
+      expect(response.ok).toBe(true);
+    },
+  );
+
+  it.each(routes)(
+    '%s %s: 403 no produto de outra pessoa',
+    async (method, path) => {
+      const { id } = await seedProduct();
+
+      const response = await request(app)
+        [method](path(id))
+        .set('Cookie', userCookie)
+        .send({ ...arroz, name: 'Outro' });
+
+      expect(response.status).toBe(403);
+      expect(errorCode(response.body)).toBe('FORBIDDEN');
+      expect(await prisma.product.findMany()).toMatchObject([
+        { ...arroz, isActive: true },
+      ]);
+      expect(
+        await prisma.auditLog.findFirstOrThrow({
+          where: { action: 'ACCESS_DENIED' },
+        }),
+      ).toMatchObject({ userId, entityType: 'Product', entityId: id });
+    },
+  );
+
+  it('o Admin altera o produto de qualquer pessoa, e o autor não muda', async () => {
+    const { id } = await seedProduct({ createdById: userId });
 
     const response = await request(app)
-      [method](path(id))
-      .set('Cookie', userCookie)
-      .send({ ...arroz, name: 'Outro' });
+      .put(`/products/${id}`)
+      .set('Cookie', adminCookie)
+      .send({ ...arroz, name: 'Outro', createdById: adminId });
 
-    expect(response.status).toBe(403);
-    expect(await prisma.product.findMany()).toMatchObject([
-      { ...arroz, isActive: true },
-    ]);
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      product: { name: 'Outro', createdById: userId },
+    });
   });
 
-  it.each(routes.slice(1))(
+  it.each(routes)(
     '%s %s: produto inexistente e identificador inválido',
     async (method, path) => {
       const send = (id: string) =>

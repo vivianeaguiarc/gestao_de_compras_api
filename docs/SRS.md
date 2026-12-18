@@ -328,7 +328,11 @@ A comparação deverá considerar a mesma apresentação do produto e os preços
 - O nome do estabelecimento será armazenado.
 - Durante a importação, o sistema tentará reconhecer estabelecimentos já cadastrados.
 - Será permitido cadastro manual quando o CNPJ não estiver disponível.
-- O sistema deverá evitar cadastros duplicados.
+- O sistema deverá evitar cadastros duplicados: o CNPJ é único, inclusive entre supermercados desativados. Entre os supermercados sem CNPJ, o nome não pode se repetir, sem diferenciar maiúsculas.
+- Cada filial é um supermercado próprio, com o seu CNPJ; o nome pode se repetir entre elas.
+- O CNPJ informado deverá ter dígitos verificadores válidos. São aceitos os formatos numérico e alfanumérico, com ou sem pontuação.
+- Todo usuário ativo poderá consultar e cadastrar supermercados. Usuários comuns poderão editar, desativar, reativar e excluir somente os que cadastraram; o Admin, todos.
+- Um supermercado nunca utilizado em compras poderá ser excluído fisicamente, para corrigir um cadastro feito por engano. Os dados excluídos ficarão na auditoria. Os já utilizados só poderão ser desativados.
 - A desativação de um supermercado não poderá apagar o histórico de compras.
 
 ### RN-028 — Produtos não identificados
@@ -433,7 +437,7 @@ Os requisitos funcionais estão aprovados, mas as decisões abaixo precisam de i
 3. **Estratégia de importação:** definir como tratar dados ausentes, divergências e diferentes formatos de retorno fiscal.
 4. **Recuperação de senha:** definir provedor de e-mail, expiração do token, limites de tentativas e demais controles de segurança.
 5. **Unidades e preços:** definir normalização e conversões necessárias para garantir que preço unitário e quantidade sejam comparáveis de forma consistente.
-6. **Identificação de supermercados:** definir comportamento quando o CNPJ estiver ausente, inválido ou quando houver filiais com CNPJs diferentes.
+6. **Identificação de supermercados:** resolvido para o cadastro manual, conforme a RN-027. Falta definir o reconhecimento do estabelecimento durante a importação fiscal.
 7. **Exportações:** definir limites de volume, paginação e layout dos arquivos PDF e Excel.
 8. **Notificações:** definir se serão persistentes, se terão estado de leitura e como serão apresentadas no painel.
 9. **Auditoria e segurança:** definir política de retenção técnica, proteção contra alteração indevida e tratamento de eventos de segurança.

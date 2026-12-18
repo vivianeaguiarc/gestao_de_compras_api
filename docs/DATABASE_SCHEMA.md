@@ -114,13 +114,17 @@ Representa um supermercado cadastrado.
 
 Campos conceituais:
 - `id`: UUID, PK.
-- `name`: nome.
-- `cnpj`: CNPJ nullable e único quando informado.
+- `name`: nome, com até 120 caracteres.
+- `cnpj`: CNPJ nullable e único quando informado, com 14 caracteres, sem pontuação e em maiúsculas.
 - `isActive`: estado de cadastro.
+- `createdById`: FK obrigatória para `User`, com quem cadastrou.
 - `createdAt`, `updatedAt`.
 
 Regras:
 - Não haverá tabela de endereços no MVP.
+- Entre os supermercados sem CNPJ, o nome não se repete, sem diferenciar maiúsculas: índice único parcial `supermarkets_name_without_cnpj_key`, criado na migration.
+- A restrição `supermarkets_cnpj_format` recusa CNPJ fora do formato guardado. Os dígitos verificadores são conferidos pela aplicação.
+- Excluir só é permitido para supermercado nunca utilizado. A FK `Purchase.supermarketId` deve usar `ON DELETE RESTRICT`.
 - Desativar não apaga compras históricas.
 - Toda compra deve referenciar um supermercado.
 

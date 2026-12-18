@@ -225,6 +225,7 @@ Somente o Admin poderá consultar a auditoria completa, incluindo usuário respo
 - A reativação fará o registro voltar a participar dos relatórios e totais.
 - A operação deverá gerar auditoria.
 - O histórico de cancelamento e reativação deverá ser preservado.
+- Uma compra cancelada não poderá ser editada; é preciso reativá-la antes.
 
 ### RN-019 — Descontos, acréscimos e divergências
 

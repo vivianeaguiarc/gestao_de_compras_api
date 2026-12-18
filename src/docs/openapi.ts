@@ -68,7 +68,7 @@ const adminOnly = {
 const ownerOrAdmin = (records: string) => ({
   '401': { $ref: '#/components/responses/Unauthenticated' },
   '403': errorResponse(
-    `O usuário comum só altera os ${records} que cadastrou, ou a senha precisa ser trocada antes.`,
+    `O usuário comum só altera ${records} que cadastrou, ou a senha precisa ser trocada antes.`,
   ),
 });
 
@@ -113,7 +113,7 @@ function productAction(summary: string, description: string) {
           content: jsonContent('ProductResponse'),
         },
         '400': errorResponse('Identificador inválido.'),
-        ...ownerOrAdmin('produtos'),
+        ...ownerOrAdmin('os produtos'),
         '404': errorResponse('Produto não encontrado.'),
         '409': errorResponse('O produto já está nessa situação.'),
       },
@@ -134,9 +134,30 @@ function supermarketAction(summary: string, description: string) {
           content: jsonContent('SupermarketResponse'),
         },
         '400': errorResponse('Identificador inválido.'),
-        ...ownerOrAdmin('supermercados'),
+        ...ownerOrAdmin('os supermercados'),
         '404': errorResponse('Supermercado não encontrado.'),
         '409': errorResponse('O supermercado já está nessa situação.'),
+      },
+    },
+  };
+}
+
+function purchaseAction(summary: string, description: string) {
+  return {
+    post: {
+      tags: ['Compras'],
+      summary,
+      description,
+      parameters: [idParameter],
+      responses: {
+        '200': {
+          description: 'Compra atualizada.',
+          content: jsonContent('PurchaseResponse'),
+        },
+        '400': errorResponse('Identificador inválido.'),
+        ...ownerOrAdmin('as compras'),
+        '404': errorResponse('Compra não encontrada.'),
+        '409': errorResponse('A compra já está nessa situação.'),
       },
     },
   };
@@ -337,7 +358,7 @@ export const openApiDocument = {
             content: jsonContent('ProductResponse'),
           },
           '400': errorResponse('Dados ou identificador inválidos.'),
-          ...ownerOrAdmin('produtos'),
+          ...ownerOrAdmin('os produtos'),
           '404': errorResponse('Produto não encontrado.'),
           '409': errorResponse('Já existe outro produto igual.'),
         },
@@ -351,7 +372,7 @@ export const openApiDocument = {
         responses: {
           '204': { description: 'Produto excluído.' },
           '400': errorResponse('Identificador inválido.'),
-          ...ownerOrAdmin('produtos'),
+          ...ownerOrAdmin('os produtos'),
           '404': errorResponse('Produto não encontrado.'),
           '409': errorResponse('Produto já usado em compras.'),
         },
@@ -418,7 +439,7 @@ export const openApiDocument = {
             content: jsonContent('SupermarketResponse'),
           },
           '400': errorResponse('Dados ou identificador inválidos.'),
-          ...ownerOrAdmin('supermercados'),
+          ...ownerOrAdmin('os supermercados'),
           '404': errorResponse('Supermercado não encontrado.'),
           '409': errorResponse(
             'Já existe outro supermercado com este CNPJ ou, sem CNPJ, com este nome.',
@@ -434,7 +455,7 @@ export const openApiDocument = {
         responses: {
           '204': { description: 'Supermercado excluído.' },
           '400': errorResponse('Identificador inválido.'),
-          ...ownerOrAdmin('supermercados'),
+          ...ownerOrAdmin('os supermercados'),
           '404': errorResponse('Supermercado não encontrado.'),
           '409': errorResponse('Supermercado já usado em compras.'),
         },
@@ -466,6 +487,12 @@ export const openApiDocument = {
             in: 'query',
             description: 'Último dia do período, incluído.',
             schema: { type: 'string', format: 'date' },
+          },
+          {
+            name: 'status',
+            in: 'query',
+            description: 'Sem este filtro, traz ativas e canceladas.',
+            schema: { type: 'string', enum: ['ACTIVE', 'CANCELED'] },
           },
           {
             name: 'page',
@@ -521,7 +548,36 @@ export const openApiDocument = {
           '404': errorResponse('Compra não encontrada.'),
         },
       },
+      put: {
+        tags: ['Compras'],
+        summary: 'Edita uma compra (quem registrou ou Admin)',
+        description:
+          'Recebe a compra completa: os itens e pagamentos enviados substituem os anteriores. Aceita supermercado e produtos desativados que já estavam na compra.',
+        parameters: [idParameter],
+        requestBody: {
+          required: true,
+          content: jsonContent('PurchaseRequest'),
+        },
+        responses: {
+          '200': {
+            description: 'Compra atualizada.',
+            content: jsonContent('PurchaseResponse'),
+          },
+          '400': errorResponse('Dados ou identificador inválidos.'),
+          ...ownerOrAdmin('as compras'),
+          '404': errorResponse('Compra não encontrada.'),
+          '409': errorResponse('Compra cancelada: reative antes de editar.'),
+        },
+      },
     },
+    '/purchases/{id}/cancel': purchaseAction(
+      'Cancela uma compra (quem registrou ou Admin)',
+      'A compra não é apagada: sai dos totais e pode ser reativada.',
+    ),
+    '/purchases/{id}/reactivate': purchaseAction(
+      'Reativa uma compra (quem registrou ou Admin)',
+      'A compra volta a entrar nos totais.',
+    ),
     '/health': {
       get: {
         tags: ['Sistema'],

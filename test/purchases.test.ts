@@ -24,6 +24,8 @@ interface ListBody {
 let passwordHash: string;
 let userId: string;
 let cookie: string;
+let otherCookie: string;
+let adminCookie: string;
 let supermarketId: string;
 let productId: string;
 
@@ -47,6 +49,16 @@ const item = (overrides: object = {}) => ({
 
 const post = (data: object) =>
   request(app).post('/purchases').set('Cookie', cookie).send(data);
+
+async function loginCookie(email: string): Promise<string> {
+  const login = await request(app)
+    .post('/auth/login')
+    .send({ email, password: PASSWORD });
+  const cookies = login.headers['set-cookie'] as unknown as string[];
+
+  return cookies[0]?.split(';')[0] ?? '';
+}
+
 const get = (path: string) => request(app).get(path).set('Cookie', cookie);
 
 beforeAll(async () => {
@@ -74,11 +86,20 @@ beforeEach(async () => {
   });
   productId = product.id;
 
-  const login = await request(app)
-    .post('/auth/login')
-    .send({ email: 'bia@example.com', password: PASSWORD });
-  const cookies = login.headers['set-cookie'] as unknown as string[];
-  cookie = cookies[0]?.split(';')[0] ?? '';
+  await prisma.user.createMany({
+    data: [
+      { name: 'Caio', email: 'caio@example.com', passwordHash },
+      {
+        name: 'Admin',
+        email: 'admin@example.com',
+        passwordHash,
+        role: 'ADMIN',
+      },
+    ],
+  });
+  cookie = await loginCookie('bia@example.com');
+  otherCookie = await loginCookie('caio@example.com');
+  adminCookie = await loginCookie('admin@example.com');
 });
 
 afterAll(async () => {
@@ -296,6 +317,23 @@ describe('GET /purchases', () => {
     expect(total).toBe(2);
   });
 
+  it('filtra por situação; sem o filtro, traz todas', async () => {
+    const { id } = await seed('2026-12-01');
+    await seed('2026-12-02');
+    await prisma.purchase.update({
+      where: { id },
+      data: { status: 'CANCELED' },
+    });
+    const dates = async (query: string) =>
+      ((await get(`/purchases${query}`)).body as ListBody).purchases.map(
+        (p) => p.purchaseDate,
+      );
+
+    expect(await dates('?status=ACTIVE')).toEqual(['2026-12-02']);
+    expect(await dates('?status=CANCELED')).toEqual(['2026-12-01']);
+    expect(await dates('')).toHaveLength(2);
+  });
+
   it('pagina compras do mesmo dia sem repetir nem pular', async () => {
     await prisma.purchase.createMany({
       data: Array.from({ length: 25 }, () => ({
@@ -320,6 +358,7 @@ describe('GET /purchases', () => {
     ['from=ontem', 'from'],
     ['from=2026-12-10&to=2026-12-01', 'to'],
     ['page=0', 'page'],
+    ['status=OUTRO', 'status'],
   ])('recusa o filtro %s', async (query, field) => {
     const response = await get(`/purchases?${query}`);
 
@@ -352,5 +391,164 @@ describe('GET /purchases/:id', () => {
     expect(unknown.status).toBe(404);
     expect((unknown.body as ErrorBody).error.code).toBe('PURCHASE_NOT_FOUND');
     expect((await get('/purchases/abc')).status).toBe(400);
+  });
+});
+
+describe('alterações na compra', () => {
+  const put = (id: string, data: object, as = cookie) =>
+    request(app).put(`/purchases/${id}`).set('Cookie', as).send(data);
+  const act = (id: string, action: string, as = cookie) =>
+    request(app).post(`/purchases/${id}/${action}`).set('Cookie', as);
+  const create = async (overrides: object = {}) =>
+    ((await post({ ...minimal(), ...overrides })).body as PurchaseBody).purchase
+      .id;
+  const audits = (action: string) =>
+    prisma.auditLog.findMany({ where: { action } });
+
+  it('adiciona itens depois e audita os valores anteriores e novos', async () => {
+    const id = await create();
+
+    const response = await put(id, {
+      ...minimal(),
+      totalAmount: '20.00',
+      items: [item()],
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      purchase: { id, totalAmount: '20.00', itemCount: 1, warnings: [] },
+    });
+    expect(await audits('PURCHASE_UPDATED')).toMatchObject([
+      {
+        userId,
+        entityId: id,
+        oldValues: { totalAmount: '250.90', items: [] },
+        newValues: { totalAmount: '20.00', items: [{ position: 1 }] },
+      },
+    ]);
+  });
+
+  it('substitui itens e pagamentos, sem deixar os antigos', async () => {
+    const id = await create({
+      items: [item(), item()],
+      payments: [{ method: 'CASH', amount: '250.90' }],
+    });
+
+    const response = await put(id, {
+      ...minimal(),
+      items: [item({ quantity: '3', totalPrice: '30.00' })],
+    });
+
+    expect(response.status).toBe(200);
+    expect(await prisma.purchaseItem.findMany()).toHaveLength(1);
+    expect(await prisma.purchasePayment.count()).toBe(0);
+  });
+
+  it('aceita desativados que já estavam na compra e mantém a unidade', async () => {
+    const id = await create({ items: [item()] });
+    await prisma.product.update({
+      where: { id: productId },
+      data: { isActive: false, unitOfMeasure: 'KG' },
+    });
+    await prisma.supermarket.update({
+      where: { id: supermarketId },
+      data: { isActive: false },
+    });
+
+    const response = await put(id, { ...minimal(), items: [item()] });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      purchase: { items: [{ unitOfMeasure: 'PCT' }] },
+    });
+  });
+
+  it('com dados inválidos, não muda nada', async () => {
+    const id = await create({ items: [item()] });
+
+    const response = await put(id, {
+      ...minimal(),
+      items: [item({ productId: UNKNOWN_ID })],
+    });
+
+    expect(response.status).toBe(400);
+    expect(await prisma.purchaseItem.count()).toBe(1);
+    expect(await audits('PURCHASE_UPDATED')).toEqual([]);
+  });
+
+  it('com duas edições simultâneas, não mistura os itens', async () => {
+    const id = await create({ items: [item()] });
+
+    const responses = await Promise.all([
+      put(id, { ...minimal(), items: [item(), item()] }),
+      put(id, { ...minimal(), items: [item(), item(), item()] }),
+    ]);
+
+    expect(responses.map((r) => r.status)).toEqual([200, 200]);
+    expect([2, 3]).toContain(await prisma.purchaseItem.count());
+  });
+
+  it('cancela e reativa, recusando repetir, e audita', async () => {
+    const id = await create();
+
+    const canceled = await act(id, 'cancel');
+    const canceledAgain = await act(id, 'cancel');
+    const edited = await put(id, minimal());
+    const reactivated = await act(id, 'reactivate');
+    const reactivatedAgain = await act(id, 'reactivate');
+
+    expect(canceled.body).toMatchObject({ purchase: { status: 'CANCELED' } });
+    expect(reactivated.body).toMatchObject({ purchase: { status: 'ACTIVE' } });
+    expect(
+      [canceledAgain, edited, reactivatedAgain].map((r) => [
+        r.status,
+        (r.body as ErrorBody).error.code,
+      ]),
+    ).toEqual([
+      [409, 'PURCHASE_ALREADY_CANCELED'],
+      [409, 'PURCHASE_CANCELED'],
+      [409, 'PURCHASE_ALREADY_ACTIVE'],
+    ]);
+    expect(await audits('PURCHASE_CANCELED')).toHaveLength(1);
+    expect(await audits('PURCHASE_REACTIVATED')).toMatchObject([
+      {
+        userId,
+        oldValues: { status: 'CANCELED' },
+        newValues: { status: 'ACTIVE' },
+      },
+    ]);
+  });
+
+  it('outro usuário comum não altera, e a tentativa é auditada', async () => {
+    const id = await create();
+
+    const responses = [
+      await put(id, { ...minimal(), totalAmount: '1.00' }, otherCookie),
+      await act(id, 'cancel', otherCookie),
+      await act(id, 'reactivate', otherCookie),
+    ];
+
+    expect(responses.map((r) => r.status)).toEqual([403, 403, 403]);
+    expect((await get(`/purchases/${id}`)).body).toMatchObject({
+      purchase: { totalAmount: '250.90', status: 'ACTIVE' },
+    });
+    expect(await audits('ACCESS_DENIED')).toHaveLength(3);
+  });
+
+  it('o Admin altera a compra de qualquer pessoa, e o autor não muda', async () => {
+    const id = await create();
+
+    const response = await put(id, minimal(), adminCookie);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      purchase: { createdBy: { id: userId } },
+    });
+    expect((await act(id, 'cancel', adminCookie)).status).toBe(200);
+  });
+
+  it('compra inexistente responde 404', async () => {
+    expect((await put(UNKNOWN_ID, minimal())).status).toBe(404);
+    expect((await act(UNKNOWN_ID, 'cancel')).status).toBe(404);
   });
 });

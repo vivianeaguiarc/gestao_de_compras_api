@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 
 import { recordAudit } from '../audit/audit.service';
+import { requireOwnerOrAdmin } from '../auth/require-owner';
 import type { SessionUser } from '../auth/session';
 import { prisma } from '../database/prisma';
 import { Prisma } from '../generated/prisma/client';
@@ -88,19 +89,26 @@ const toDetail = (row: DetailRow) => ({
 const invalidData = (details: ErrorDetail[]) =>
   new AppError(400, 'VALIDATION_ERROR', 'Dados inválidos.', details);
 
+const purchaseNotFound = () =>
+  new AppError(404, 'PURCHASE_NOT_FOUND', 'Compra não encontrada.');
+
 type PurchaseInput = z.output<typeof purchaseInputSchema>;
 
-// Uma compra nova só usa cadastros existentes e ativos. Devolve a unidade de
-// cada produto, para copiá-la nos itens.
+// Uma compra só usa cadastros existentes e ativos. Na edição, aceita também os
+// desativados que já estavam nela. Devolve a unidade de cada produto, para
+// copiá-la nos itens; a dos que já estavam na compra não muda.
 async function findCatalog(
   tx: Prisma.TransactionClient,
   { supermarketId, items }: PurchaseInput,
+  current?: DetailRow,
 ) {
   const details: ErrorDetail[] = [];
-  const supermarket = await tx.supermarket.findFirst({
-    where: { id: supermarketId, isActive: true },
-    select: { id: true },
-  });
+  const supermarket =
+    current?.supermarket.id === supermarketId ||
+    (await tx.supermarket.findFirst({
+      where: { id: supermarketId, isActive: true },
+      select: { id: true },
+    }));
 
   if (!supermarket) {
     details.push({
@@ -115,6 +123,10 @@ async function findCatalog(
     select: { id: true, unitOfMeasure: true },
   });
   const units = new Map(products.map((p) => [p.id, p.unitOfMeasure]));
+
+  for (const { product, unitOfMeasure } of current?.items ?? []) {
+    if (product) units.set(product.id, unitOfMeasure);
+  }
 
   items?.forEach(({ productId }, index) => {
     if (productId && !units.has(productId)) {
@@ -147,6 +159,16 @@ function toItemRows(items: PurchaseInput['items'], units: Map<string, string>) {
   }));
 }
 
+// Campos da própria compra, iguais no cadastro e na edição.
+const toPurchaseColumns = (data: PurchaseInput) => ({
+  supermarketId: data.supermarketId,
+  purchaseDate: toDate(data.purchaseDate),
+  totalAmount: data.totalAmount,
+  discountAmount: data.discountAmount ?? 0,
+  additionAmount: data.additionAmount ?? 0,
+  notes: data.notes || null,
+});
+
 export async function createPurchase(user: SessionUser, input: unknown) {
   const data = parseOrThrow(purchaseInputSchema, input);
 
@@ -154,13 +176,8 @@ export async function createPurchase(user: SessionUser, input: unknown) {
     const units = await findCatalog(tx, data);
     const row = await tx.purchase.create({
       data: {
-        supermarketId: data.supermarketId,
+        ...toPurchaseColumns(data),
         createdById: user.id,
-        purchaseDate: toDate(data.purchaseDate),
-        totalAmount: data.totalAmount,
-        discountAmount: data.discountAmount ?? 0,
-        additionAmount: data.additionAmount ?? 0,
-        notes: data.notes || null,
         items: { createMany: { data: toItemRows(data.items, units) } },
         payments: { createMany: { data: data.payments ?? [] } },
       },
@@ -180,6 +197,127 @@ export async function createPurchase(user: SessionUser, input: unknown) {
   });
 }
 
+// Trava a compra até o fim da transação, para duas alterações simultâneas não
+// misturarem os itens, e confere quem pode alterá-la (RN-013).
+async function lockChangeablePurchase(
+  tx: Prisma.TransactionClient,
+  user: SessionUser,
+  id: string,
+) {
+  await tx.$queryRaw`SELECT "id" FROM "purchases" WHERE "id" = ${id}::uuid FOR UPDATE`;
+  const row = await tx.purchase.findUnique({
+    where: { id },
+    select: detailFields,
+  });
+
+  if (!row) {
+    throw purchaseNotFound();
+  }
+
+  await requireOwnerOrAdmin(
+    user,
+    { entityType: 'Purchase', entityId: id, createdById: row.createdBy.id },
+    'Você só pode alterar as compras que registrou.',
+  );
+
+  return row;
+}
+
+// Recebe a compra completa: os itens e pagamentos enviados substituem os
+// anteriores, que ficam guardados na auditoria.
+export async function updatePurchase(
+  user: SessionUser,
+  id: string,
+  input: unknown,
+) {
+  return prisma.$transaction(async (tx) => {
+    const current = await lockChangeablePurchase(tx, user, id);
+
+    if (current.status === 'CANCELED') {
+      throw new AppError(
+        409,
+        'PURCHASE_CANCELED',
+        'A compra está cancelada. Reative-a antes de editar.',
+      );
+    }
+
+    const data = parseOrThrow(purchaseInputSchema, input);
+    const units = await findCatalog(tx, data, current);
+    await tx.purchaseItem.deleteMany({ where: { purchaseId: id } });
+    await tx.purchasePayment.deleteMany({ where: { purchaseId: id } });
+    const row = await tx.purchase.update({
+      where: { id },
+      data: {
+        ...toPurchaseColumns(data),
+        items: { createMany: { data: toItemRows(data.items, units) } },
+        payments: { createMany: { data: data.payments ?? [] } },
+      },
+      select: detailFields,
+    });
+    const purchase = toDetail(row);
+
+    await recordAudit(tx, {
+      action: 'PURCHASE_UPDATED',
+      userId: user.id,
+      entityType: 'Purchase',
+      entityId: id,
+      oldValues: toDetail(current),
+      newValues: purchase,
+    });
+
+    return purchase;
+  });
+}
+
+// Cancelar não apaga: a compra sai dos totais e pode ser reativada (RN-018).
+async function setStatus(
+  user: SessionUser,
+  id: string,
+  status: 'ACTIVE' | 'CANCELED',
+) {
+  return prisma.$transaction(async (tx) => {
+    const current = await lockChangeablePurchase(tx, user, id);
+
+    if (current.status === status) {
+      throw status === 'CANCELED'
+        ? new AppError(
+            409,
+            'PURCHASE_ALREADY_CANCELED',
+            'A compra já está cancelada.',
+          )
+        : new AppError(
+            409,
+            'PURCHASE_ALREADY_ACTIVE',
+            'A compra já está ativa.',
+          );
+    }
+
+    const row = await tx.purchase.update({
+      where: { id },
+      data: { status },
+      select: detailFields,
+    });
+
+    await recordAudit(tx, {
+      action:
+        status === 'CANCELED' ? 'PURCHASE_CANCELED' : 'PURCHASE_REACTIVATED',
+      userId: user.id,
+      entityType: 'Purchase',
+      entityId: id,
+      oldValues: { status: current.status },
+      newValues: { status },
+    });
+
+    return toDetail(row);
+  });
+}
+
+export const cancelPurchase = (user: SessionUser, id: string) =>
+  setStatus(user, id, 'CANCELED');
+
+export const reactivatePurchase = (user: SessionUser, id: string) =>
+  setStatus(user, id, 'ACTIVE');
+
 export async function getPurchase(id: string) {
   const row = await prisma.purchase.findUnique({
     where: { id },
@@ -187,7 +325,7 @@ export async function getPurchase(id: string) {
   });
 
   if (!row) {
-    throw new AppError(404, 'PURCHASE_NOT_FOUND', 'Compra não encontrada.');
+    throw purchaseNotFound();
   }
 
   return toDetail(row);
@@ -196,8 +334,12 @@ export async function getPurchase(id: string) {
 // Mais recentes primeiro. O id desempata compras do mesmo dia, para nenhuma
 // se repetir ou sumir entre as páginas.
 export async function listPurchases(query: unknown) {
-  const { from, to, page } = parseOrThrow(purchaseListQuerySchema, query);
+  const { from, to, status, page } = parseOrThrow(
+    purchaseListQuerySchema,
+    query,
+  );
   const where: Prisma.PurchaseWhereInput = {
+    status,
     purchaseDate: {
       gte: from ? toDate(from) : undefined,
       lte: to ? toDate(to) : undefined,

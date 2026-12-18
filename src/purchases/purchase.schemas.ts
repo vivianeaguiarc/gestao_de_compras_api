@@ -99,6 +99,7 @@ export const purchaseListQuerySchema = z
   .object({
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
+    status: z.enum(PurchaseStatus).optional(),
     page: z.coerce.number().int().min(1).max(100_000).default(1),
   })
   .refine(({ from, to }) => !from || !to || from <= to, {

@@ -19,6 +19,9 @@ export const AUDIT_ACTIONS = [
   'SUPERMARKET_REACTIVATED',
   'SUPERMARKET_DELETED',
   'PURCHASE_CREATED',
+  'PURCHASE_UPDATED',
+  'PURCHASE_CANCELED',
+  'PURCHASE_REACTIVATED',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

@@ -8,6 +8,10 @@ import {
 import { productInputSchema, productSchema } from '../products/product.schemas';
 import { errorResponseSchema } from '../shared/errors/error-response';
 import {
+  supermarketInputSchema,
+  supermarketSchema,
+} from '../supermarkets/supermarket.schemas';
+import {
   createUserSchema,
   publicUserSchema,
   resetPasswordSchema,
@@ -22,7 +26,9 @@ function toSchema(schema: z.ZodType): Record<string, unknown> {
 
 function jsonContent(schemaRef: string) {
   return {
-    'application/json': { schema: { $ref: `#/components/schemas/${schemaRef}` } },
+    'application/json': {
+      schema: { $ref: `#/components/schemas/${schemaRef}` },
+    },
   };
 }
 
@@ -36,17 +42,22 @@ const productListResponseSchema = z.object({
   products: z.array(productSchema),
 });
 
+const supermarketResponseSchema = z.object({ supermarket: supermarketSchema });
+const supermarketListResponseSchema = z.object({
+  supermarkets: z.array(supermarketSchema),
+});
+
 const adminOnly = {
   '401': { $ref: '#/components/responses/Unauthenticated' },
   '403': { $ref: '#/components/responses/Forbidden' },
 };
 
-const ownerOrAdmin = {
+const ownerOrAdmin = (records: string) => ({
   '401': { $ref: '#/components/responses/Unauthenticated' },
   '403': errorResponse(
-    'O usuário comum só altera os produtos que cadastrou, ou a senha precisa ser trocada antes.',
+    `O usuário comum só altera os ${records} que cadastrou, ou a senha precisa ser trocada antes.`,
   ),
-};
+});
 
 const idParameter = {
   name: 'id',
@@ -89,9 +100,30 @@ function productAction(summary: string, description: string) {
           content: jsonContent('ProductResponse'),
         },
         '400': errorResponse('Identificador inválido.'),
-        ...ownerOrAdmin,
+        ...ownerOrAdmin('produtos'),
         '404': errorResponse('Produto não encontrado.'),
         '409': errorResponse('O produto já está nessa situação.'),
+      },
+    },
+  };
+}
+
+function supermarketAction(summary: string, description: string) {
+  return {
+    post: {
+      tags: ['Supermercados'],
+      summary,
+      description,
+      parameters: [idParameter],
+      responses: {
+        '200': {
+          description: 'Supermercado atualizado.',
+          content: jsonContent('SupermarketResponse'),
+        },
+        '400': errorResponse('Identificador inválido.'),
+        ...ownerOrAdmin('supermercados'),
+        '404': errorResponse('Supermercado não encontrado.'),
+        '409': errorResponse('O supermercado já está nessa situação.'),
       },
     },
   };
@@ -175,7 +207,9 @@ export const openApiDocument = {
           '400': errorResponse('Dados inválidos ou senha atual incorreta.'),
           '401': { $ref: '#/components/responses/Unauthenticated' },
           '403': errorResponse('Origem da requisição não permitida (CSRF).'),
-          '429': errorResponse('10 tentativas erradas em 15 minutos a partir do mesmo IP.'),
+          '429': errorResponse(
+            '10 tentativas erradas em 15 minutos a partir do mesmo IP.',
+          ),
         },
       },
     },
@@ -209,7 +243,10 @@ export const openApiDocument = {
         summary: 'Cadastra um usuário comum (somente Admin)',
         description:
           'O papel é sempre USER. No máximo 4 usuários comuns ativos; o limite é garantido também pelo banco.',
-        requestBody: { required: true, content: jsonContent('CreateUserRequest') },
+        requestBody: {
+          required: true,
+          content: jsonContent('CreateUserRequest'),
+        },
         responses: {
           '201': {
             description: 'Usuário cadastrado.',
@@ -287,7 +324,7 @@ export const openApiDocument = {
             content: jsonContent('ProductResponse'),
           },
           '400': errorResponse('Dados ou identificador inválidos.'),
-          ...ownerOrAdmin,
+          ...ownerOrAdmin('produtos'),
           '404': errorResponse('Produto não encontrado.'),
           '409': errorResponse('Já existe outro produto igual.'),
         },
@@ -301,7 +338,7 @@ export const openApiDocument = {
         responses: {
           '204': { description: 'Produto excluído.' },
           '400': errorResponse('Identificador inválido.'),
-          ...ownerOrAdmin,
+          ...ownerOrAdmin('produtos'),
           '404': errorResponse('Produto não encontrado.'),
         },
       },
@@ -313,6 +350,88 @@ export const openApiDocument = {
     '/products/{id}/reactivate': productAction(
       'Reativa um produto (autor do cadastro ou Admin)',
       'O produto volta a ficar disponível no catálogo.',
+    ),
+    '/supermarkets': {
+      get: {
+        tags: ['Supermercados'],
+        summary: 'Lista os supermercados',
+        description:
+          'Disponível para todo usuário ativo. Inclui os desativados, indicados por `isActive`.',
+        responses: {
+          '200': {
+            description: 'Supermercados em ordem de nome.',
+            content: jsonContent('SupermarketListResponse'),
+          },
+          '401': { $ref: '#/components/responses/Unauthenticated' },
+          '403': errorResponse('A senha precisa ser trocada antes.'),
+        },
+      },
+      post: {
+        tags: ['Supermercados'],
+        summary: 'Cadastra um supermercado',
+        description:
+          'Disponível para todo usuário ativo. O CNPJ é opcional, aceita pontuação e letras, e não pode se repetir. Entre os supermercados sem CNPJ, o nome não pode se repetir, sem diferenciar maiúsculas. Filiais podem ter o mesmo nome, com CNPJs diferentes.',
+        requestBody: {
+          required: true,
+          content: jsonContent('SupermarketRequest'),
+        },
+        responses: {
+          '201': {
+            description: 'Supermercado cadastrado.',
+            content: jsonContent('SupermarketResponse'),
+          },
+          '400': errorResponse('Dados inválidos.'),
+          '401': { $ref: '#/components/responses/Unauthenticated' },
+          '403': errorResponse('A senha precisa ser trocada antes.'),
+          '409': errorResponse('Supermercado já cadastrado.'),
+        },
+      },
+    },
+    '/supermarkets/{id}': {
+      put: {
+        tags: ['Supermercados'],
+        summary: 'Edita um supermercado (autor do cadastro ou Admin)',
+        description:
+          'Recebe o supermercado completo. Sem `cnpj`, fica sem CNPJ.',
+        parameters: [idParameter],
+        requestBody: {
+          required: true,
+          content: jsonContent('SupermarketRequest'),
+        },
+        responses: {
+          '200': {
+            description: 'Supermercado atualizado.',
+            content: jsonContent('SupermarketResponse'),
+          },
+          '400': errorResponse('Dados ou identificador inválidos.'),
+          ...ownerOrAdmin('supermercados'),
+          '404': errorResponse('Supermercado não encontrado.'),
+          '409': errorResponse(
+            'Já existe outro supermercado com este CNPJ ou, sem CNPJ, com este nome.',
+          ),
+        },
+      },
+      delete: {
+        tags: ['Supermercados'],
+        summary: 'Exclui um supermercado (autor do cadastro ou Admin)',
+        description:
+          'Para cadastros feitos por engano. A exclusão não pode ser desfeita; os dados ficam só na auditoria. Para um supermercado que deixou de ser usado, prefira desativar.',
+        parameters: [idParameter],
+        responses: {
+          '204': { description: 'Supermercado excluído.' },
+          '400': errorResponse('Identificador inválido.'),
+          ...ownerOrAdmin('supermercados'),
+          '404': errorResponse('Supermercado não encontrado.'),
+        },
+      },
+    },
+    '/supermarkets/{id}/deactivate': supermarketAction(
+      'Desativa um supermercado (autor do cadastro ou Admin)',
+      'O histórico é preservado.',
+    ),
+    '/supermarkets/{id}/reactivate': supermarketAction(
+      'Reativa um supermercado (autor do cadastro ou Admin)',
+      'O supermercado volta a ficar disponível.',
     ),
     '/health': {
       get: {
@@ -352,8 +471,10 @@ export const openApiDocument = {
       ProductRequest: toSchema(productInputSchema),
       ProductResponse: toSchema(productResponseSchema),
       ProductListResponse: toSchema(productListResponseSchema),
+      SupermarketRequest: toSchema(supermarketInputSchema),
+      SupermarketResponse: toSchema(supermarketResponseSchema),
+      SupermarketListResponse: toSchema(supermarketListResponseSchema),
       ErrorResponse: toSchema(errorResponseSchema),
     },
-
   },
 };

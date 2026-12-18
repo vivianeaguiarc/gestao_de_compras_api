@@ -118,14 +118,14 @@ Campos:
 - Nome do supermercado — obrigatório.
 - CNPJ do estabelecimento — opcional.
 - Valor total da nota — obrigatório.
-- Produtos — obrigatório, ao menos um item.
-- Quantidade de cada produto — obrigatória.
-- Valor unitário — obrigatório.
-- Valor total do item — obrigatório.
-- Forma(s) de pagamento — conforme RN-020.
+- Desconto e acréscimo da nota — opcionais; zero quando não informados.
+- Itens — opcionais. Em cada item informado, são obrigatórios o produto ou a descrição, a quantidade, o valor unitário e o valor total.
+- Forma(s) de pagamento — opcionais, conforme RN-020.
 - Observações — opcionais.
 
-O sistema deverá conferir a soma dos itens com o total da nota. Descontos, acréscimos e arredondamentos deverão ser representados sem comprometer a integridade financeira. Divergências deverão ser sinalizadas conforme RN-019.
+Uma compra só com data, supermercado e total entra nos gastos, mas não no histórico e na comparação de preços nem nos produtos mais comprados. Ela deverá aparecer identificada como "sem itens", e os itens poderão ser adicionados depois por quem a registrou ou pelo Admin.
+
+Quando houver itens, o sistema deverá conferir a soma deles com o total da nota. Descontos, acréscimos e arredondamentos deverão ser representados sem comprometer a integridade financeira. Divergências deverão ser sinalizadas conforme RN-019.
 
 ### RN-008 — Leitura de QR Code e consulta fiscal
 
@@ -230,8 +230,10 @@ Somente o Admin poderá consultar a auditoria completa, incluindo usuário respo
 
 - O sistema deverá armazenar os valores originais dos itens, descontos, acréscimos e total final da nota.
 - O total final da nota será utilizado nos relatórios financeiros.
-- Descontos e acréscimos deverão ser identificados separadamente.
-- Divergências entre a soma dos itens e o total final deverão gerar aviso.
+- Descontos e acréscimos deverão ser identificados separadamente, com um valor de cada para a nota inteira. Não haverá desconto por item no MVP: o item é registrado pelo preço pago.
+- Quando houver itens, o sistema conferirá se `soma dos itens − desconto + acréscimo = total da nota`.
+- O valor de cada item será conferido com `quantidade × valor unitário`, arredondado para 2 casas, com tolerância de 1 centavo, porque os caixas arredondam de formas diferentes.
+- Divergências deverão gerar aviso, sem impedir o registro. Vale sempre o valor informado na nota.
 - O sistema não deverá alterar valores automaticamente para forçar igualdade.
 
 ### RN-020 — Formas de pagamento da compra
@@ -246,7 +248,7 @@ Opções do MVP:
 - Vale-alimentação/refeição.
 - Outros.
 
-A soma dos valores das formas de pagamento deverá corresponder ao total da nota. Em caso de divergência, o sistema deverá apresentar um aviso.
+Informar a forma de pagamento é opcional. Quando informada, a soma dos valores deverá corresponder ao total da nota. Em caso de divergência, o sistema deverá apresentar um aviso.
 
 Os valores de pagamentos vinculados à compra serão informações de pagamento e não deverão ser somados novamente aos gastos nem confundidos com os lançamentos PIX independentes da RN-002.
 

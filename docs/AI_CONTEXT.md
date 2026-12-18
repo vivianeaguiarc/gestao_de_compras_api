@@ -41,7 +41,7 @@ Usar soluções simples e proporcionais ao MVP. Não introduzir padrões, biblio
 - Produtos e supermercados podem ser desativados sem apagar histórico.
 - Itens fiscais pendentes preservam a descrição original e não entram em rankings ou comparações de produtos padronizados.
 - Frequência de um produto é o número de notas distintas em que aparece, não a quantidade de unidades compradas.
-- Compra manual exige data, supermercado, valor total e pelo menos um produto; cada item exige quantidade, preço unitário e total.
+- Compra manual exige data, supermercado e valor total; os itens são opcionais e, quando informados, cada um exige quantidade, preço unitário e total.
 - Uma compra pode ter várias formas de pagamento; a soma deve corresponder ao total da nota. Divergência gera aviso, não soma de gasto adicional.
 - `PurchasePayment` não é a mesma coisa que uma transação PIX independente.
 - Chave fiscal de 44 dígitos é única quando informada. Sem chave, usar heurística de possível duplicidade e confirmação humana.

@@ -92,8 +92,9 @@ Uma compra manual exige:
 
 - data da compra;
 - supermercado;
-- valor total;
-- pelo menos um item.
+- valor total.
+
+Itens, desconto, acréscimo e formas de pagamento são opcionais (RN-007): a compra sem itens entra nos gastos, mas não na comparação de preços, e os itens podem ser adicionados depois. Com itens, confere-se `soma − desconto + acréscimo = total`; divergências geram aviso, sem impedir o registro (RN-019).
 
 Cada item exige produto ou descrição pendente, quantidade, preço unitário e total do item.
 
@@ -631,8 +632,9 @@ Não assuma que o histórico anterior corresponde ao ambiente atual. Se este arq
 - Senhas usam Argon2id do próprio Node (`src/auth/password.ts`), com 12 a 128 caracteres. O Admin principal é criado com `npm run admin:create` (`src/users/create-admin.ts`), com auditoria. Se o Admin esquecer a senha, `npm run admin:reset-password` define uma nova pelo terminal, revoga as sessões dele e registra na auditoria.
 - Login, logout e `GET /auth/me` funcionam com sessões no banco (`src/auth/`). CORS, proteção CSRF e limite de tentativas de login estão ativos.
 - Gestão de usuários pelo Admin (`/users`: cadastrar, listar, desativar e reativar), com `requireRole`, auditoria e limite de 4 usuários comuns ativos garantido por trigger com trava no banco. A senha inicial é definida pelo Admin e precisa ser trocada no primeiro acesso (`mustChangePassword`). Existem a troca da própria senha (`/auth/change-password`) e a redefinição pelo Admin (`/users/:id/password`); falta a recuperação de senha por e-mail, que depende da escolha do provedor.
-- Catálogo de produtos (`src/products/`, rotas `/products`: listar, cadastrar, editar, desativar, reativar e excluir), com consulta e cadastro para todo usuário ativo e alteração por quem cadastrou (`createdById`) ou pelo Admin. O índice único `products_identity_key` (nome, marca e apresentação, sem diferenciar maiúsculas) existe só na migration, porque o Prisma não o descreve. Na Fase 6, a FK de `PurchaseItem` para o produto deve ser `RESTRICT`, e a recusa, traduzida para um erro 409 em `deleteProduct`.
-- Supermercados (`src/supermarkets/`, rotas `/supermarkets`): mesmas operações e permissões dos produtos (`requireOwnerOrAdmin`, em `src/auth/require-owner.ts`). O CNPJ é opcional, aceita o formato alfanumérico e é guardado sem pontuação (`cnpj.ts`). Sem CNPJ, o nome é único por um índice parcial que existe só na migration. Na Fase 6, a FK de `Purchase` para o supermercado também deve ser `RESTRICT`, com a recusa traduzida para um erro 409 em `deleteSupermarket`. A Fase 5 está concluída na API.
+- Catálogo de produtos (`src/products/`, rotas `/products`: listar, cadastrar, editar, desativar, reativar e excluir), com consulta e cadastro para todo usuário ativo e alteração por quem cadastrou (`createdById`) ou pelo Admin. O índice único `products_identity_key` (nome, marca e apresentação, sem diferenciar maiúsculas) existe só na migration, porque o Prisma não o descreve. Produto já usado em compras não é excluído: a FK `RESTRICT` recusa, e a API responde 409 `PRODUCT_IN_USE`.
+- Supermercados (`src/supermarkets/`, rotas `/supermarkets`): mesmas operações e permissões dos produtos (`requireOwnerOrAdmin`, em `src/auth/require-owner.ts`). O CNPJ é opcional, aceita o formato alfanumérico e é guardado sem pontuação (`cnpj.ts`). Sem CNPJ, o nome é único por um índice parcial que existe só na migration. Com compras registradas, a exclusão responde 409 `SUPERMARKET_IN_USE`. A Fase 5 está concluída.
+- Fase 6 em andamento: existem as tabelas `purchases`, `purchase_items` e `purchase_payments`, com restrições `CHECK` só na migration. Faltam as rotas, a conferência dos totais, a chave fiscal com a verificação de duplicidade (RN-011) e a tela.
 - Os testes usam um banco próprio, com o final `_test`, criado automaticamente pelo `npm test`. Rodam um arquivo por vez e limpam as tabelas com `resetDatabase` (`TRUNCATE`), que se recusa a rodar fora do banco de testes.
 - Existe um padrão único de erros (`AppError` e middleware central) e o middleware `validateBody`, com mensagens do Zod em português. Os logs técnicos usam o Pino, com ocultação de senhas, cookies e `Authorization`, e um ID por requisição (`X-Request-Id`).
 - A documentação da API é servida em `/docs` (Swagger UI) e `/docs/openapi.json`, montada à mão em `src/docs/openapi.ts` com schemas gerados pelo Zod. Um teste exige que toda rota esteja documentada. O script de instalação do `@scarf/scarf`, dependência do Swagger UI que envia estatísticas de uso, está bloqueado; o validador externo do Swagger UI está desligado.

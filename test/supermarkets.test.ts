@@ -307,6 +307,27 @@ describe('DELETE /supermarkets/:id', () => {
     expect((await createAs(adminCookie, mercado)).status).toBe(201);
   });
 
+  it('recusa excluir supermercado já usado em compras, sem auditar', async () => {
+    const { id } = await seedSupermarket();
+    await prisma.purchase.create({
+      data: {
+        supermarketId: id,
+        createdById: adminId,
+        purchaseDate: new Date('2026-12-18'),
+        totalAmount: 30,
+      },
+    });
+
+    const response = await remove(id);
+
+    expect(response.status).toBe(409);
+    expect(errorCode(response.body)).toBe('SUPERMARKET_IN_USE');
+    expect(await prisma.supermarket.count()).toBe(1);
+    expect(
+      await prisma.auditLog.count({ where: { action: 'SUPERMARKET_DELETED' } }),
+    ).toBe(0);
+  });
+
   it('com duas exclusões simultâneas, audita só uma', async () => {
     const { id } = await seedSupermarket();
 

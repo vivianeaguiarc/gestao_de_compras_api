@@ -93,14 +93,15 @@ Representa um produto padronizado no catálogo.
 
 Campos conceituais:
 - `id`: UUID, PK.
-- `name`: nome padronizado.
-- `brand`: marca, nullable.
-- `presentation`: apresentação/embalagem.
-- `unitOfMeasure`: unidade de medida.
+- `name`: nome padronizado, com até 120 caracteres.
+- `brand`: marca, nullable, com até 80 caracteres.
+- `presentation`: apresentação/embalagem em texto livre, com até 80 caracteres (por exemplo, "Pacote 5 kg").
+- `unitOfMeasure`: enum `UnitOfMeasure` (`UN`, `KG`, `G`, `L`, `ML`, `PCT`, `DZ`).
 - `isActive`: estado de cadastro.
 - `createdAt`, `updatedAt`.
 
 Regras:
+- Nome, marca e apresentação não se repetem, sem diferenciar maiúsculas: índice único `products_identity_key`, criado na migration, que também vale para produtos sem marca e desativados.
 - Associação de itens fiscais a produtos será manual no MVP.
 - Desativar não apaga referências históricas.
 - Comparação de preços somente entre produtos com apresentação compatível e preço unitário comparável.

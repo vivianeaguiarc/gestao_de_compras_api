@@ -69,3 +69,30 @@ model Session {
   @@index([userId])
   @@map("sessions")
 }
+
+// Unidade em que a quantidade comprada é registrada (RN-023).
+enum UnitOfMeasure {
+  UN
+  KG
+  G
+  L
+  ML
+  PCT
+  DZ
+}
+
+// Produto padronizado do catálogo. Cada embalagem é um produto separado (RN-024).
+// A migration também garante, com um índice próprio, que nome, marca e
+// apresentação não se repitam, sem diferenciar maiúsculas.
+model Product {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  name          String        @db.VarChar(120)
+  brand         String?       @db.VarChar(80)
+  presentation  String        @db.VarChar(80)
+  unitOfMeasure UnitOfMeasure @map("unit_of_measure")
+  isActive      Boolean       @default(true) @map("is_active")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("products")
+}

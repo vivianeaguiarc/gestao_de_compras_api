@@ -16,6 +16,7 @@ Em desenvolvimento. A base técnica está pronta, e as funcionalidades de negóc
 - Documentação interativa da API com Swagger
 - Login e logout com sessão em cookie, expirando após 7 minutos sem uso
 - Gestão de usuários pelo Admin, com limite de 4 usuários comuns ativos
+- Catálogo de produtos, com consulta para todos e alteração só pelo Admin
 - Troca de senha, obrigatória no primeiro acesso, e redefinição pelo Admin
 - Testes automatizados da API
 - Verificações de qualidade a cada commit e no CI
@@ -23,7 +24,7 @@ Em desenvolvimento. A base técnica está pronta, e as funcionalidades de negóc
 **Planejado para o MVP**
 
 - Recuperação de senha por e-mail
-- Cadastro de produtos e supermercados
+- Cadastro de supermercados
 - Registro manual de compras, com itens e formas de pagamento
 - Registro informativo de Pix, separado das compras
 - Importação de NFC-e por QR Code, sujeita a uma prova de conceito

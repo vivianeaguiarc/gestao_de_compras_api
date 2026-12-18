@@ -6,6 +6,11 @@ import {
   sessionUserSchema,
 } from '../auth/auth.schemas';
 import { productInputSchema, productSchema } from '../products/product.schemas';
+import {
+  purchaseInputSchema,
+  purchaseSchema,
+  purchaseSummarySchema,
+} from '../purchases/purchase.schemas';
 import { errorResponseSchema } from '../shared/errors/error-response';
 import {
   supermarketInputSchema,
@@ -45,6 +50,14 @@ const productListResponseSchema = z.object({
 const supermarketResponseSchema = z.object({ supermarket: supermarketSchema });
 const supermarketListResponseSchema = z.object({
   supermarkets: z.array(supermarketSchema),
+});
+
+const purchaseResponseSchema = z.object({ purchase: purchaseSchema });
+const purchaseListResponseSchema = z.object({
+  purchases: z.array(purchaseSummarySchema),
+  page: z.int(),
+  pageSize: z.int(),
+  total: z.int(),
 });
 
 const adminOnly = {
@@ -435,6 +448,80 @@ export const openApiDocument = {
       'Reativa um supermercado (autor do cadastro ou Admin)',
       'O supermercado volta a ficar disponível.',
     ),
+    '/purchases': {
+      get: {
+        tags: ['Compras'],
+        summary: 'Lista as compras de todos os usuários',
+        description:
+          'Das mais recentes para as mais antigas, 20 por página. Sem `from` e `to`, traz todo o histórico. `itemCount` igual a zero indica uma compra sem itens.',
+        parameters: [
+          {
+            name: 'from',
+            in: 'query',
+            description: 'Primeiro dia do período (AAAA-MM-DD).',
+            schema: { type: 'string', format: 'date' },
+          },
+          {
+            name: 'to',
+            in: 'query',
+            description: 'Último dia do período, incluído.',
+            schema: { type: 'string', format: 'date' },
+          },
+          {
+            name: 'page',
+            in: 'query',
+            schema: { type: 'integer', minimum: 1, default: 1 },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'Uma página de compras.',
+            content: jsonContent('PurchaseListResponse'),
+          },
+          '400': errorResponse('Filtro inválido.'),
+          '401': { $ref: '#/components/responses/Unauthenticated' },
+          '403': errorResponse('A senha precisa ser trocada antes.'),
+        },
+      },
+      post: {
+        tags: ['Compras'],
+        summary: 'Registra uma compra',
+        description:
+          'Só data, supermercado e total são obrigatórios. Valores e quantidades são textos com ponto decimal, para não perder centavos. Divergências entre itens, pagamentos e total não impedem o registro: voltam em `warnings`. Item sem `productId` precisa de `originalDescription` e `unitOfMeasure`.',
+        requestBody: {
+          required: true,
+          content: jsonContent('PurchaseRequest'),
+        },
+        responses: {
+          '201': {
+            description: 'Compra registrada.',
+            content: jsonContent('PurchaseResponse'),
+          },
+          '400': errorResponse(
+            'Dados inválidos, ou supermercado ou produto inexistente ou desativado.',
+          ),
+          '401': { $ref: '#/components/responses/Unauthenticated' },
+          '403': errorResponse('A senha precisa ser trocada antes.'),
+        },
+      },
+    },
+    '/purchases/{id}': {
+      get: {
+        tags: ['Compras'],
+        summary: 'Mostra uma compra com itens, pagamentos e avisos',
+        parameters: [idParameter],
+        responses: {
+          '200': {
+            description: 'Compra encontrada.',
+            content: jsonContent('PurchaseResponse'),
+          },
+          '400': errorResponse('Identificador inválido.'),
+          '401': { $ref: '#/components/responses/Unauthenticated' },
+          '403': errorResponse('A senha precisa ser trocada antes.'),
+          '404': errorResponse('Compra não encontrada.'),
+        },
+      },
+    },
     '/health': {
       get: {
         tags: ['Sistema'],
@@ -476,6 +563,9 @@ export const openApiDocument = {
       SupermarketRequest: toSchema(supermarketInputSchema),
       SupermarketResponse: toSchema(supermarketResponseSchema),
       SupermarketListResponse: toSchema(supermarketListResponseSchema),
+      PurchaseRequest: toSchema(purchaseInputSchema),
+      PurchaseResponse: toSchema(purchaseResponseSchema),
+      PurchaseListResponse: toSchema(purchaseListResponseSchema),
       ErrorResponse: toSchema(errorResponseSchema),
     },
   },

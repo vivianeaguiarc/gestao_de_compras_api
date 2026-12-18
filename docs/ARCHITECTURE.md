@@ -141,6 +141,7 @@ Para qualidade de código nos dois repositórios: ESLint, Prettier, `eslint-conf
 - Até existir a recuperação por e-mail, o Admin redefine a senha de quem a esqueceu em `POST /users/:id/password`, o que encerra as sessões do usuário e exige nova troca.
 - Catálogo de produtos (`/products`): todo usuário ativo consulta e cadastra; edição, desativação, reativação e exclusão são de quem cadastrou (`createdById`) ou do Admin, com auditoria. A regra fica no serviço, na função `requireOwnerOrAdmin`, porque depende do autor do registro.
 - Supermercados (`/supermarkets`): mesmas operações e permissões dos produtos. O CNPJ é opcional, conferido pelos dígitos verificadores e guardado sem pontuação.
+- Compras (`/purchases`): todo usuário ativo registra e consulta as de todos. Valores e quantidades trafegam no JSON como texto com ponto decimal, porque um número viraria `float`. As divergências de total são calculadas na leitura (`warnings`), e não gravadas. A lista é paginada, com 20 compras por página e filtro por período.
 
 Os detalhes de renovação da sessão, CSRF, CORS e proteção contra abuso de login serão especificados durante a implementação de autenticação, sem enfraquecer as regras acima.
 

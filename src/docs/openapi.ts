@@ -5,6 +5,7 @@ import {
   loginSchema,
   sessionUserSchema,
 } from '../auth/auth.schemas';
+import { productInputSchema, productSchema } from '../products/product.schemas';
 import { errorResponseSchema } from '../shared/errors/error-response';
 import {
   createUserSchema,
@@ -30,12 +31,17 @@ const userResponseSchema = z.object({ user: sessionUserSchema });
 const publicUserResponseSchema = z.object({ user: publicUserSchema });
 const userListResponseSchema = z.object({ users: z.array(publicUserSchema) });
 
+const productResponseSchema = z.object({ product: productSchema });
+const productListResponseSchema = z.object({
+  products: z.array(productSchema),
+});
+
 const adminOnly = {
   '401': { $ref: '#/components/responses/Unauthenticated' },
   '403': { $ref: '#/components/responses/Forbidden' },
 };
 
-const userIdParameter = {
+const idParameter = {
   name: 'id',
   in: 'path',
   required: true,
@@ -48,7 +54,7 @@ function userAction(summary: string, description: string) {
       tags: ['Usuários'],
       summary,
       description,
-      parameters: [userIdParameter],
+      parameters: [idParameter],
       responses: {
         '200': {
           description: 'Usuário atualizado.',
@@ -58,6 +64,27 @@ function userAction(summary: string, description: string) {
         ...adminOnly,
         '404': errorResponse('Usuário não encontrado.'),
         '409': errorResponse('A ação não pode ser feita no estado atual.'),
+      },
+    },
+  };
+}
+
+function productAction(summary: string, description: string) {
+  return {
+    post: {
+      tags: ['Produtos'],
+      summary,
+      description,
+      parameters: [idParameter],
+      responses: {
+        '200': {
+          description: 'Produto atualizado.',
+          content: jsonContent('ProductResponse'),
+        },
+        '400': errorResponse('Identificador inválido.'),
+        ...adminOnly,
+        '404': errorResponse('Produto não encontrado.'),
+        '409': errorResponse('O produto já está nessa situação.'),
       },
     },
   };
@@ -207,6 +234,65 @@ export const openApiDocument = {
       'Reativa um usuário (somente Admin)',
       'Respeita o limite de 4 usuários comuns ativos.',
     ),
+    '/products': {
+      get: {
+        tags: ['Produtos'],
+        summary: 'Lista o catálogo de produtos',
+        description:
+          'Disponível para todo usuário ativo. Inclui os desativados, indicados por `isActive`.',
+        responses: {
+          '200': {
+            description: 'Produtos em ordem de nome.',
+            content: jsonContent('ProductListResponse'),
+          },
+          '401': { $ref: '#/components/responses/Unauthenticated' },
+          '403': errorResponse('A senha precisa ser trocada antes.'),
+        },
+      },
+      post: {
+        tags: ['Produtos'],
+        summary: 'Cadastra um produto (somente Admin)',
+        description:
+          'Cada embalagem é um produto separado. Nome, marca e apresentação não podem se repetir, sem diferenciar maiúsculas.',
+        requestBody: { required: true, content: jsonContent('ProductRequest') },
+        responses: {
+          '201': {
+            description: 'Produto cadastrado.',
+            content: jsonContent('ProductResponse'),
+          },
+          '400': errorResponse('Dados inválidos.'),
+          ...adminOnly,
+          '409': errorResponse('Produto já cadastrado.'),
+        },
+      },
+    },
+    '/products/{id}': {
+      put: {
+        tags: ['Produtos'],
+        summary: 'Edita um produto (somente Admin)',
+        description: 'Recebe o produto completo. Sem `brand`, fica sem marca.',
+        parameters: [idParameter],
+        requestBody: { required: true, content: jsonContent('ProductRequest') },
+        responses: {
+          '200': {
+            description: 'Produto atualizado.',
+            content: jsonContent('ProductResponse'),
+          },
+          '400': errorResponse('Dados ou identificador inválidos.'),
+          ...adminOnly,
+          '404': errorResponse('Produto não encontrado.'),
+          '409': errorResponse('Já existe outro produto igual.'),
+        },
+      },
+    },
+    '/products/{id}/deactivate': productAction(
+      'Desativa um produto (somente Admin)',
+      'O histórico é preservado.',
+    ),
+    '/products/{id}/reactivate': productAction(
+      'Reativa um produto (somente Admin)',
+      'O produto volta a ficar disponível no catálogo.',
+    ),
     '/health': {
       get: {
         tags: ['Sistema'],
@@ -242,6 +328,9 @@ export const openApiDocument = {
       ChangePasswordRequest: toSchema(changePasswordSchema),
       PublicUserResponse: toSchema(publicUserResponseSchema),
       UserListResponse: toSchema(userListResponseSchema),
+      ProductRequest: toSchema(productInputSchema),
+      ProductResponse: toSchema(productResponseSchema),
+      ProductListResponse: toSchema(productListResponseSchema),
       ErrorResponse: toSchema(errorResponseSchema),
     },
 

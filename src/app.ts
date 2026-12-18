@@ -2,6 +2,7 @@ import express from 'express';
 
 import { authRouter } from './auth/auth.routes';
 import { docsRouter } from './docs/docs.routes';
+import { productsRouter } from './products/products.routes';
 import {
   errorHandler,
   notFoundHandler,
@@ -26,6 +27,7 @@ app.get('/health', (_req, res) => {
 
 app.use('/auth', authRouter);
 app.use('/users', usersRouter);
+app.use('/products', productsRouter);
 app.use('/docs', docsRouter);
 
 // Devem ficar depois de todas as rotas.

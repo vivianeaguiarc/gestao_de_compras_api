@@ -150,7 +150,9 @@ A imagem, foto ou PDF original da nota fiscal não será armazenado no MVP.
 
 ### RN-010 — Cadastro de produtos
 
-- Somente Admin poderá cadastrar, editar e desativar produtos padronizados.
+- Somente Admin poderá cadastrar, editar, desativar e reativar produtos padronizados.
+- Todos os usuários ativos poderão consultar o catálogo.
+- O mesmo produto não poderá ser cadastrado duas vezes: a combinação de nome, marca e apresentação é única, sem diferenciar maiúsculas, inclusive entre produtos desativados.
 - Usuários comuns poderão associar itens de notas a produtos existentes.
 - Usuários comuns poderão solicitar ao Admin o cadastro de um produto.
 - Produtos já utilizados não poderão ser excluídos fisicamente.

@@ -569,6 +569,20 @@ export const openApiDocument = {
           '409': errorResponse('Compra cancelada: reative antes de editar.'),
         },
       },
+      delete: {
+        tags: ['Compras'],
+        summary: 'Exclui uma compra cancelada (quem registrou ou Admin)',
+        description:
+          'Para compras registradas por engano. Só aceita compra já cancelada. Apaga a compra com os itens e pagamentos, sem volta; a cópia completa fica na auditoria.',
+        parameters: [idParameter],
+        responses: {
+          '204': { description: 'Compra excluída.' },
+          '400': errorResponse('Identificador inválido.'),
+          ...ownerOrAdmin('as compras'),
+          '404': errorResponse('Compra não encontrada.'),
+          '409': errorResponse('Compra ativa: cancele antes de excluir.'),
+        },
+      },
     },
     '/purchases/{id}/cancel': purchaseAction(
       'Cancela uma compra (quem registrou ou Admin)',

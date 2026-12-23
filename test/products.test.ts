@@ -281,6 +281,40 @@ describe('DELETE /products/:id', () => {
     expect((await createAs(adminCookie, arroz)).status).toBe(201);
   });
 
+  it('recusa excluir produto já usado em compras, sem auditar', async () => {
+    const { id } = await seedProduct();
+    const supermarket = await prisma.supermarket.create({
+      data: { name: 'Mercado Bom', createdById: adminId },
+    });
+    await prisma.purchase.create({
+      data: {
+        supermarketId: supermarket.id,
+        createdById: adminId,
+        purchaseDate: new Date('2026-12-18'),
+        totalAmount: 30,
+        items: {
+          create: {
+            position: 1,
+            productId: id,
+            quantity: 1,
+            unitOfMeasure: 'PCT',
+            unitPrice: 30,
+            totalPrice: 30,
+          },
+        },
+      },
+    });
+
+    const response = await remove(id);
+
+    expect(response.status).toBe(409);
+    expect(errorCode(response.body)).toBe('PRODUCT_IN_USE');
+    expect(await prisma.product.count()).toBe(1);
+    expect(
+      await prisma.auditLog.count({ where: { action: 'PRODUCT_DELETED' } }),
+    ).toBe(0);
+  });
+
   it('com duas exclusões simultâneas, audita só uma', async () => {
     const { id } = await seedProduct();
 

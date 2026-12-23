@@ -49,18 +49,20 @@ Campos conceituais:
 - `createdById`: FK para `User`.
 - `purchaseDate`: DATE.
 - `totalAmount`: DECIMAL(12,2).
-- `discountAmount`: DECIMAL(12,2), conforme regra final de descontos.
-- `additionAmount`: DECIMAL(12,2), conforme regra final de acréscimos.
-- `accessKey`: chave fiscal de 44 dígitos, nullable e única quando informada.
-- `status`: estado lógico da compra.
-- `notes`: observações opcionais.
-- `fiscalSourceData`: JSON com os dados fiscais originais, quando houver.
+- `discountAmount`: DECIMAL(12,2), desconto da nota inteira, zero por padrão.
+- `additionAmount`: DECIMAL(12,2), acréscimo da nota inteira, zero por padrão.
+- `accessKey`: chave fiscal de 44 dígitos, nullable e única quando informada. Ainda não criada: entra com a verificação de duplicidade (RN-011).
+- `status`: enum `PurchaseStatus` (`ACTIVE`, `CANCELED`).
+- `notes`: observações opcionais, com até 500 caracteres.
+- `fiscalSourceData`: JSON com os dados fiscais originais, quando houver. Ainda não criado: entra na integração fiscal.
 - `createdAt`, `updatedAt`: timestamps técnicos.
 
 Relações: um supermercado, um usuário criador, vários `PurchaseItem`, vários `PurchasePayment`.
 
 Regras:
 - Compra sempre vinculada a um supermercado.
+- Itens e pagamentos são opcionais.
+- Restrições `CHECK` exigem total maior que zero e desconto e acréscimo não negativos.
 - Chave de acesso única quando presente.
 - Cancelamento lógico; reativação permitida conforme autorização.
 - Registros cancelados não entram nos totais.
@@ -73,16 +75,17 @@ Representa um item de uma compra.
 Campos conceituais:
 - `id`: UUID, PK.
 - `purchaseId`: FK obrigatória para `Purchase`.
+- `position`: ordem do item na compra, a partir de 1, única por compra.
 - `productId`: FK nullable para `Product`.
-- `originalDescription`: descrição original do item na nota.
+- `originalDescription`: descrição original do item na nota, nullable, com até 200 caracteres.
 - `quantity`: DECIMAL(12,3).
-- `unitOfMeasure`: unidade informada/normalizada conforme decisão de modelagem.
+- `unitOfMeasure`: enum `UnitOfMeasure`, copiado do produto no momento do registro, para uma edição no catálogo não mudar compras antigas.
 - `unitPrice`: DECIMAL(12,2).
 - `totalPrice`: DECIMAL(12,2).
 - `createdAt`, `updatedAt`.
 
 Regras:
-- Item pode permanecer sem produto padronizado (`productId = null`).
+- Item pode permanecer sem produto padronizado (`productId = null`), desde que tenha descrição: uma restrição `CHECK` exige um dos dois.
 - Preservar descrição original.
 - Itens pendentes não entram em ranking nem comparação de produtos padronizados.
 - Quantidade e valores precisam respeitar precisão decimal.
@@ -105,7 +108,7 @@ Regras:
 - Nome, marca e apresentação não se repetem, sem diferenciar maiúsculas: índice único `products_identity_key`, criado na migration, que também vale para produtos sem marca e desativados.
 - Associação de itens fiscais a produtos será manual no MVP.
 - Desativar não apaga referências históricas.
-- Excluir só é permitido para produto nunca utilizado. A FK `PurchaseItem.productId` deve usar `ON DELETE RESTRICT`, para o banco recusar a exclusão de um produto com histórico.
+- Excluir só é permitido para produto nunca utilizado. A FK `PurchaseItem.productId` usa `ON DELETE RESTRICT`, para o banco recusar a exclusão de um produto com histórico.
 - Comparação de preços somente entre produtos com apresentação compatível e preço unitário comparável.
 
 ### 2.5 Supermarket
@@ -124,7 +127,7 @@ Regras:
 - Não haverá tabela de endereços no MVP.
 - Entre os supermercados sem CNPJ, o nome não se repete, sem diferenciar maiúsculas: índice único parcial `supermarkets_name_without_cnpj_key`, criado na migration.
 - A restrição `supermarkets_cnpj_format` recusa CNPJ fora do formato guardado. Os dígitos verificadores são conferidos pela aplicação.
-- Excluir só é permitido para supermercado nunca utilizado. A FK `Purchase.supermarketId` deve usar `ON DELETE RESTRICT`.
+- Excluir só é permitido para supermercado nunca utilizado. A FK `Purchase.supermarketId` usa `ON DELETE RESTRICT`.
 - Desativar não apaga compras históricas.
 - Toda compra deve referenciar um supermercado.
 
@@ -135,7 +138,7 @@ Representa uma forma de pagamento vinculada a uma compra.
 Campos conceituais:
 - `id`: UUID, PK.
 - `purchaseId`: FK obrigatória para `Purchase`.
-- `method`: forma de pagamento (enum a definir).
+- `method`: enum `PaymentMethod` (`CASH`, `PIX`, `DEBIT_CARD`, `CREDIT_CARD`, `MEAL_VOUCHER`, `OTHER`).
 - `amount`: DECIMAL(12,2).
 - `createdAt`, `updatedAt`.
 

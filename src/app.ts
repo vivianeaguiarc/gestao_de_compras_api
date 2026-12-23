@@ -3,6 +3,7 @@ import express from 'express';
 import { authRouter } from './auth/auth.routes';
 import { docsRouter } from './docs/docs.routes';
 import { productsRouter } from './products/products.routes';
+import { purchasesRouter } from './purchases/purchases.routes';
 import {
   errorHandler,
   notFoundHandler,
@@ -30,6 +31,7 @@ app.use('/auth', authRouter);
 app.use('/users', usersRouter);
 app.use('/products', productsRouter);
 app.use('/supermarkets', supermarketsRouter);
+app.use('/purchases', purchasesRouter);
 app.use('/docs', docsRouter);
 
 // Devem ficar depois de todas as rotas.

@@ -30,6 +30,15 @@ function translateDatabaseError(error: unknown): unknown {
     return productNotFound();
   }
 
+  // Há compras com este registro: a chave estrangeira recusou a exclusão.
+  if (code === 'P2003') {
+    return new AppError(
+      409,
+      'PRODUCT_IN_USE',
+      'Este produto já foi usado em compras e não pode ser excluído. Você pode desativá-lo.',
+    );
+  }
+
   if (code === 'P2002') {
     return new AppError(
       409,
@@ -132,7 +141,7 @@ export async function updateProduct(
 
 // Exclui de vez um produto cadastrado por engano. Os dados ficam na auditoria.
 // Produto já usado em compras não pode ser excluído (RN-010): a chave
-// estrangeira dos itens de compra, na Fase 6, deve recusar a exclusão.
+// estrangeira dos itens de compra recusa a exclusão.
 export async function deleteProduct(user: SessionUser, id: string) {
   const product = await findChangeableProduct(user, id);
 

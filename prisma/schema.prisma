@@ -33,6 +33,7 @@ model User {
   sessions     Session[]
   products     Product[]
   supermarkets Supermarket[]
+  purchases    Purchase[]
 
   @@map("users")
 }
@@ -100,6 +101,8 @@ model Product {
 
   createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
+  purchaseItems PurchaseItem[]
+
   @@map("products")
 }
 
@@ -118,5 +121,92 @@ model Supermarket {
 
   createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
+  purchases Purchase[]
+
   @@map("supermarkets")
+}
+
+enum PurchaseStatus {
+  ACTIVE
+  CANCELED
+}
+
+// Compra registrada. Só data, supermercado e total são obrigatórios (RN-007).
+// Os relatórios usam sempre totalAmount, o total da nota (RN-019). A migration
+// também recusa valores negativos.
+model Purchase {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  supermarketId  String         @map("supermarket_id") @db.Uuid
+  createdById    String         @map("created_by_id") @db.Uuid
+  purchaseDate   DateTime       @map("purchase_date") @db.Date
+  totalAmount    Decimal        @map("total_amount") @db.Decimal(12, 2)
+  discountAmount Decimal        @default(0) @map("discount_amount") @db.Decimal(12, 2)
+  additionAmount Decimal        @default(0) @map("addition_amount") @db.Decimal(12, 2)
+  status         PurchaseStatus @default(ACTIVE)
+  notes          String?        @db.VarChar(500)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Restrict: o banco recusa excluir um supermercado que tem compras (RN-027).
+  supermarket Supermarket       @relation(fields: [supermarketId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy   User              @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  items       PurchaseItem[]
+  payments    PurchasePayment[]
+
+  @@index([purchaseDate])
+  @@index([supermarketId])
+  @@index([createdById])
+  @@map("purchases")
+}
+
+// Item da compra. Tem um produto do catálogo ou, enquanto não for associado,
+// só a descrição original (RN-028); a migration exige um dos dois.
+model PurchaseItem {
+  id                  String        @id @default(uuid(7)) @db.Uuid
+  purchaseId          String        @map("purchase_id") @db.Uuid
+  // Ordem em que o item aparece na compra, a partir de 1.
+  position            Int           @db.SmallInt
+  productId           String?       @map("product_id") @db.Uuid
+  originalDescription String?       @map("original_description") @db.VarChar(200)
+  quantity            Decimal       @db.Decimal(12, 3)
+  // Copiada do produto, para uma edição no catálogo não mudar compras antigas.
+  unitOfMeasure       UnitOfMeasure @map("unit_of_measure")
+  unitPrice           Decimal       @map("unit_price") @db.Decimal(12, 2)
+  totalPrice          Decimal       @map("total_price") @db.Decimal(12, 2)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  purchase Purchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  // Restrict: o banco recusa excluir um produto já comprado (RN-010).
+  product  Product? @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([purchaseId, position])
+  @@index([productId])
+  @@map("purchase_items")
+}
+
+// Formas de pagamento de uma compra (RN-020).
+enum PaymentMethod {
+  CASH
+  PIX
+  DEBIT_CARD
+  CREDIT_CARD
+  MEAL_VOUCHER
+  OTHER
+}
+
+// Como a compra foi paga. É só informativo: não soma de novo nos gastos, e um
+// pagamento em PIX aqui não é um lançamento PIX independente.
+model PurchasePayment {
+  id         String        @id @default(uuid(7)) @db.Uuid
+  purchaseId String        @map("purchase_id") @db.Uuid
+  method     PaymentMethod
+  amount     Decimal       @db.Decimal(12, 2)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  purchase Purchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([purchaseId])
+  @@map("purchase_payments")
 }

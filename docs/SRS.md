@@ -209,6 +209,7 @@ Somente o Admin poderá consultar a auditoria completa, incluindo usuário respo
 - A compra permanecerá armazenada e consultável com status cancelado.
 - Compras canceladas não participarão dos totais nem da frequência de produtos.
 - O cancelamento deverá gerar auditoria.
+- Uma compra registrada por engano poderá ser excluída fisicamente, mas só depois de cancelada, para que uma compra ativa nunca seja apagada em um só passo. Vale a mesma permissão do cancelamento. A compra é apagada com os itens e os pagamentos, sem volta, e a cópia completa fica na auditoria.
 
 ### RN-017 — Cancelamento de PIX
 
@@ -406,7 +407,7 @@ As notificações serão informativas e não bloquearão operações que possam 
 
 ## 5. Regras transversais e integridade dos dados
 
-1. Registros de compras e PIX cancelados não serão apagados fisicamente.
+1. Registros de PIX cancelados não serão apagados fisicamente. Compras canceladas só poderão ser apagadas pela exclusão da RN-016, com a cópia na auditoria.
 2. Reativar um registro fará com que ele volte a participar dos relatórios aplicáveis.
 3. Toda alteração relevante deverá preservar autoria, data/hora e histórico.
 4. Os dados financeiros deverão ser armazenados com precisão decimal apropriada; não se deve utilizar ponto flutuante binário para cálculos monetários.
@@ -429,7 +430,7 @@ As notificações serão informativas e não bloquearão operações que possam 
 - Cadastro separado de despesas adicionais, como taxas de entrega ou serviços.
 - Funcionalidades de IA dentro do produto.
 - Cadastro de múltiplos administradores pelo painel.
-- Exclusão física de compras, PIX ou produtos que já tenham histórico associado.
+- Exclusão física de PIX, de compras ativas ou de produtos e supermercados que já tenham histórico associado.
 
 ## 8. Pontos que exigem validação técnica
 

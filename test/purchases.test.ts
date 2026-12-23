@@ -552,3 +552,88 @@ describe('alterações na compra', () => {
     expect((await act(UNKNOWN_ID, 'cancel')).status).toBe(404);
   });
 });
+
+describe('DELETE /purchases/:id', () => {
+  const create = async (overrides: object = {}) =>
+    ((await post({ ...minimal(), ...overrides })).body as PurchaseBody).purchase
+      .id;
+  const cancel = (id: string) =>
+    request(app).post(`/purchases/${id}/cancel`).set('Cookie', cookie);
+  const remove = (id: string, as = cookie) =>
+    request(app).delete(`/purchases/${id}`).set('Cookie', as);
+
+  it('exclui a compra cancelada com itens e pagamentos, e guarda a cópia na auditoria', async () => {
+    const id = await create({
+      totalAmount: '20.00',
+      items: [item()],
+      payments: [{ method: 'PIX', amount: '20.00' }],
+    });
+    await cancel(id);
+
+    const response = await remove(id);
+
+    expect(response.status).toBe(204);
+    expect(await prisma.purchase.count()).toBe(0);
+    expect(await prisma.purchaseItem.count()).toBe(0);
+    expect(await prisma.purchasePayment.count()).toBe(0);
+    expect(
+      await prisma.auditLog.findMany({ where: { action: 'PURCHASE_DELETED' } }),
+    ).toMatchObject([
+      {
+        userId,
+        entityId: id,
+        oldValues: {
+          status: 'CANCELED',
+          totalAmount: '20.00',
+          items: [{ product: { id: productId }, totalPrice: '20.00' }],
+          payments: [{ method: 'PIX', amount: '20.00' }],
+        },
+        newValues: null,
+      },
+    ]);
+  });
+
+  it('recusa excluir compra ativa, que continua inteira', async () => {
+    const id = await create({ items: [item()] });
+
+    const response = await remove(id);
+
+    expect(response.status).toBe(409);
+    expect((response.body as ErrorBody).error.code).toBe(
+      'PURCHASE_NOT_CANCELED',
+    );
+    expect(await prisma.purchaseItem.count()).toBe(1);
+    expect(
+      await prisma.auditLog.count({ where: { action: 'PURCHASE_DELETED' } }),
+    ).toBe(0);
+  });
+
+  it('libera a exclusão do supermercado que só era usado nela', async () => {
+    const id = await create();
+    await cancel(id);
+    await remove(id);
+
+    const response = await request(app)
+      .delete(`/supermarkets/${supermarketId}`)
+      .set('Cookie', cookie);
+
+    expect(response.status).toBe(204);
+  });
+
+  it('só quem registrou ou o Admin exclui', async () => {
+    const mine = await create();
+    const other = await create();
+    await cancel(mine);
+    await cancel(other);
+
+    expect((await remove(mine, otherCookie)).status).toBe(403);
+    expect((await remove(other, adminCookie)).status).toBe(204);
+    expect(await prisma.purchase.findMany({ select: { id: true } })).toEqual([
+      { id: mine },
+    ]);
+  });
+
+  it('compra inexistente responde 404', async () => {
+    expect((await remove(UNKNOWN_ID)).status).toBe(404);
+  });
+});

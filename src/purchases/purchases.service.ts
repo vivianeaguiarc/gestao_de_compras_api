@@ -318,6 +318,37 @@ export const cancelPurchase = (user: SessionUser, id: string) =>
 export const reactivatePurchase = (user: SessionUser, id: string) =>
   setStatus(user, id, 'ACTIVE');
 
+// Para compras registradas por engano (RN-016): só depois de cancelada, para
+// uma compra ativa nunca sumir com um clique. A cópia completa, com itens e
+// pagamentos, fica na auditoria, gravada na mesma transação.
+export async function deletePurchase(user: SessionUser, id: string) {
+  await prisma.$transaction(async (tx) => {
+    const current = await lockChangeablePurchase(tx, user, id);
+
+    if (current.status !== 'CANCELED') {
+      throw new AppError(
+        409,
+        'PURCHASE_NOT_CANCELED',
+        'Cancele a compra antes de excluí-la.',
+      );
+    }
+
+    await recordAudit(tx, {
+      action: 'PURCHASE_DELETED',
+      userId: user.id,
+      entityType: 'Purchase',
+      entityId: id,
+      oldValues: toDetail(current),
+    });
+
+    // As chaves estrangeiras são RESTRICT: itens e pagamentos saem antes, de
+    // propósito, e nada é apagado em cascata sem estar aqui.
+    await tx.purchaseItem.deleteMany({ where: { purchaseId: id } });
+    await tx.purchasePayment.deleteMany({ where: { purchaseId: id } });
+    await tx.purchase.delete({ where: { id } });
+  });
+}
+
 export async function getPurchase(id: string) {
   const row = await prisma.purchase.findUnique({
     where: { id },

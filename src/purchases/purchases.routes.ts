@@ -7,6 +7,7 @@ import { purchaseIdParamsSchema } from './purchase.schemas';
 import {
   cancelPurchase,
   createPurchase,
+  deletePurchase,
   getPurchase,
   listPurchases,
   reactivatePurchase,
@@ -44,6 +45,11 @@ purchasesRouter.put('/:id', async (req, res) => {
     req.body,
   );
   res.status(200).json({ purchase });
+});
+
+purchasesRouter.delete('/:id', async (req, res) => {
+  await deletePurchase(currentUser(req), purchaseId(req));
+  res.status(204).end();
 });
 
 purchasesRouter.post('/:id/cancel', async (req, res) => {

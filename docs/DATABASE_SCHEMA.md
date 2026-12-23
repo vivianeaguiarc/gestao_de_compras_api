@@ -66,6 +66,7 @@ Regras:
 - Chave de acesso única quando presente.
 - Cancelamento lógico; reativação permitida conforme autorização.
 - Registros cancelados não entram nos totais.
+- Só uma compra cancelada pode ser excluída (RN-016). As FKs de `PurchaseItem` e `PurchasePayment` para `Purchase` são `ON DELETE RESTRICT`: a exclusão apaga itens e pagamentos explicitamente, na mesma transação, e grava a cópia completa na auditoria.
 - Sem chave fiscal, verificar possível duplicidade por heurística e confirmação humana.
 
 ### 2.3 PurchaseItem

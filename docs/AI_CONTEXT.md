@@ -34,7 +34,7 @@ Usar soluções simples e proporcionais ao MVP. Não introduzir padrões, biblio
 - O painel não permite criar outros Admins.
 - Admin cadastra, desativa e reativa usuários.
 - Usuário comum cria, altera, cancela e reativa somente os próprios registros; Admin pode atuar em todos.
-- Compras e PIX são cancelados logicamente, não excluídos fisicamente; registros reativados voltam a contar nos relatórios.
+- Compras e PIX são cancelados logicamente; registros reativados voltam a contar nos relatórios. Uma compra registrada por engano pode ser excluída de vez, só depois de cancelada, com a cópia na auditoria (RN-016).
 - Registros cancelados não entram nos totais.
 - PIX é independente das compras e não deve ser somado automaticamente ao total de compras.
 - Relatórios apresentam compras e PIX separadamente.

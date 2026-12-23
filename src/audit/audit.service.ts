@@ -22,6 +22,7 @@ export const AUDIT_ACTIONS = [
   'PURCHASE_UPDATED',
   'PURCHASE_CANCELED',
   'PURCHASE_REACTIVATED',
+  'PURCHASE_DELETED',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

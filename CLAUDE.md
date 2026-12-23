@@ -75,7 +75,7 @@ O sistema terá um único ambiente compartilhado, sem multi-tenancy.
 
 ### Exclusão e reativação
 
-Não realizar exclusão física de registros de negócio, com uma exceção: produtos e supermercados nunca utilizados podem ser excluídos (RN-010 e RN-027 do `SRS.md`). Nos demais casos, usar desativação/cancelamento lógico e permitir reativação conforme permissão:
+Não realizar exclusão física de registros de negócio, com duas exceções: produtos e supermercados nunca utilizados podem ser excluídos (RN-010 e RN-027 do `SRS.md`), e uma compra registrada por engano pode ser excluída depois de cancelada, com a cópia completa na auditoria (RN-016). Nos demais casos, usar desativação/cancelamento lógico e permitir reativação conforme permissão:
 
 - usuário comum: apenas seus próprios registros;
 - Admin: registros de qualquer usuário.
@@ -344,7 +344,7 @@ Decisões:
 - persistir timestamps técnicos em UTC e exibir no fuso `America/Sao_Paulo`;
 - JSON para dados fiscais quando houver justificativa;
 - chaves estrangeiras, unicidade e índices definidos com base nas consultas e regras reais;
-- sem exclusão física de registros de negócio, exceto produtos e supermercados nunca utilizados.
+- sem exclusão física de registros de negócio, exceto produtos e supermercados nunca utilizados e compras já canceladas.
 
 Não criar o schema Prisma completo sem revisar os documentos de requisitos e resolver ambiguidades importantes. Ao propor modelos, explicar cardinalidade, restrições, índices, tipos e impactos.
 
@@ -634,7 +634,7 @@ Não assuma que o histórico anterior corresponde ao ambiente atual. Se este arq
 - Gestão de usuários pelo Admin (`/users`: cadastrar, listar, desativar e reativar), com `requireRole`, auditoria e limite de 4 usuários comuns ativos garantido por trigger com trava no banco. A senha inicial é definida pelo Admin e precisa ser trocada no primeiro acesso (`mustChangePassword`). Existem a troca da própria senha (`/auth/change-password`) e a redefinição pelo Admin (`/users/:id/password`); falta a recuperação de senha por e-mail, que depende da escolha do provedor.
 - Catálogo de produtos (`src/products/`, rotas `/products`: listar, cadastrar, editar, desativar, reativar e excluir), com consulta e cadastro para todo usuário ativo e alteração por quem cadastrou (`createdById`) ou pelo Admin. O índice único `products_identity_key` (nome, marca e apresentação, sem diferenciar maiúsculas) existe só na migration, porque o Prisma não o descreve. Produto já usado em compras não é excluído: a FK `RESTRICT` recusa, e a API responde 409 `PRODUCT_IN_USE`.
 - Supermercados (`src/supermarkets/`, rotas `/supermarkets`): mesmas operações e permissões dos produtos (`requireOwnerOrAdmin`, em `src/auth/require-owner.ts`). O CNPJ é opcional, aceita o formato alfanumérico e é guardado sem pontuação (`cnpj.ts`). Sem CNPJ, o nome é único por um índice parcial que existe só na migration. Com compras registradas, a exclusão responde 409 `SUPERMARKET_IN_USE`. A Fase 5 está concluída.
-- Fase 6 em andamento: existem as tabelas `purchases`, `purchase_items` e `purchase_payments`, com restrições `CHECK` só na migration. As rotas `/purchases` (`src/purchases/`) registram, listam por período e situação, mostram, editam, cancelam e reativam; `purchase-totals.ts` confere os totais e devolve avisos. Faltam a chave fiscal com a verificação de duplicidade (RN-011) e a tela.
+- Fase 6 em andamento: existem as tabelas `purchases`, `purchase_items` e `purchase_payments`, com restrições `CHECK` só na migration. As rotas `/purchases` (`src/purchases/`) registram, listam por período e situação, mostram, editam, cancelam, reativam e excluem (só a compra já cancelada, com a cópia na auditoria); `purchase-totals.ts` confere os totais e devolve avisos. Faltam a chave fiscal com a verificação de duplicidade (RN-011) e parte da tela: o frontend já lista, registra só com o total, cancela e reativa.
 - Os testes usam um banco próprio, com o final `_test`, criado automaticamente pelo `npm test`. Rodam um arquivo por vez e limpam as tabelas com `resetDatabase` (`TRUNCATE`), que se recusa a rodar fora do banco de testes.
 - Existe um padrão único de erros (`AppError` e middleware central) e o middleware `validateBody`, com mensagens do Zod em português. Os logs técnicos usam o Pino, com ocultação de senhas, cookies e `Authorization`, e um ID por requisição (`X-Request-Id`).
 - A documentação da API é servida em `/docs` (Swagger UI) e `/docs/openapi.json`, montada à mão em `src/docs/openapi.ts` com schemas gerados pelo Zod. Um teste exige que toda rota esteja documentada. O script de instalação do `@scarf/scarf`, dependência do Swagger UI que envia estatísticas de uso, está bloqueado; o validador externo do Swagger UI está desligado.
